@@ -2,111 +2,184 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fc">
 <title>聚点 · 让每个人都不远</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="logo">聚</div>
-  <div>
-    <h1>聚点</h1>
-    <div class="tag">一句话约人，算出对每个人都公平的见面点</div>
+<!-- 图标 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563ff"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+  </defs>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.2 6-5.2s6 1.9 6 5.2"/><path d="M16 4.8a3.2 3.2 0 010 6.4"/><path d="M18 15.2c2 .7 3 2.3 3 4.8"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 13.3l7.4 4.4M15.7 6.3L8.3 10.7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5H18a3 3 0 013 3v9a3 3 0 01-3 3H6a3 3 0 01-3-3z"/><path d="M16 13.5h2"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M9 13h.01M15 13h.01M8 20l-2 2M16 20l2 2M9 16l-1 4M15 16l1 4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 01-16 0z"/><path d="M8 4c0 2 1.5 2 1.5 4M12 3c0 2 1.5 2 1.5 4M16 4c0 2 1.5 2 1.5 4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-3 6a3 3 0 006 0zM19 7l-3 6a3 3 0 006 0z"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 000-6H9a3 3 0 010-6h6.8"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3s5 4.5 5 9.5a5 5 0 01-10 0C7 9 9.5 7 9.5 7s.3 2.6 2 3.6C11 7 12 3 12 3z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+</svg>
+
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2" fill="#fff" opacity=".85"/><circle cx="19" cy="7" r="2" fill="#fff" opacity=".85"/><circle cx="7" cy="19" r="2" fill="#fff" opacity=".85"/><path d="M6.4 7.2l4.2 3.6M17.6 8.2l-4.2 2.6M8 17.6l2.6-3.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><circle cx="12" cy="12.4" r="3.2" fill="#fff"/></svg>
+    </div>
+    <div><h1>聚点</h1><p>一句话约人，算出对每个人都公平的见面点</p></div>
   </div>
+  <nav class="stepper" aria-label="进度">
+    <div class="st" id="st1"><b>1</b>说需求</div><span class="sep"></span>
+    <div class="st" id="st2"><b>2</b>定出发地</div><span class="sep"></span>
+    <div class="st" id="st3"><b>3</b>看聚点</div>
+  </nav>
   <div class="sp"></div>
-  <span class="badge" id="footprint">我的聚点足迹：0 次 · 为朋友省下 0 分钟</span>
-  <div class="mode">
-    <button id="modeDemo" class="on">示例数据</button>
-    <button id="modeLive">高德实时</button>
+  <span class="pill" id="footprint"></span>
+  <div class="seg" role="tablist" aria-label="数据模式">
+    <span class="knob" id="segKnob"></span>
+    <button id="modeDemo" class="on" role="tab">示例数据</button>
+    <button id="modeLive" role="tab">高德实时</button>
   </div>
-  <button class="ghost" id="openSettings">⚙ 高德 Key</button>
+  <button class="iconbtn" id="openSettings" title="接入高德 Key" aria-label="接入高德 Key"><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
 
-<main>
-  <div class="col">
-    <div class="joinbar" id="joinbar">
-      <span>👋 <b id="joinHost">朋友</b> 邀请你加入聚会，选好你的出发地就能一起算聚点。</span>
-      <button class="btn" id="joinBtn">我也加入</button>
+<main class="layout">
+  <aside class="panel">
+    <div class="joinbar" id="joinbar" hidden>
+      <span class="wave">👋</span>
+      <p><b id="joinHost">朋友</b> 邀请你一起定聚点<br><span style="opacity:.75">加入后选好出发地就能一起算</span></p>
+      <button class="btn" id="joinBtn">加入</button>
     </div>
 
-    <div class="card">
-      <h2><span class="n">1</span>一句话发起聚会</h2>
-      <textarea id="nl">周六晚上7点，5个人想吃火锅，人均100左右，大家都坐地铁</textarea>
-      <div class="row" style="margin-top:8px">
-        <button class="btn" id="parseBtn">✨ 解析需求</button>
-        <span class="hint">识别人数、品类、预算、出行方式和时间，可再手动改</span>
+    <section class="card reveal" id="s1">
+      <div class="step-head">
+        <span class="num">1</span>
+        <div><h2>想约个什么局？</h2><p>像发微信一样说一句，聚点自动识别</p></div>
       </div>
+      <div class="nl-box">
+        <textarea id="nl" rows="3" aria-label="聚会需求">周六晚上7点，5个人想吃火锅，人均100左右，大家都坐地铁</textarea>
+        <span class="ai-tag" id="aiTag"><span class="dot"></span>已自动识别</span>
+      </div>
+      <div class="presets" id="presets"></div>
       <div class="chips" id="chips"></div>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2><span class="n">2</span>每个人从哪出发</h2>
-      <div id="members"></div>
-      <div class="row" style="margin-top:10px">
-        <button class="btn alt" id="addMember">＋ 添加成员</button>
-        <button class="btn alt" id="inviteBtn">🔗 生成邀请链接</button>
+    <section class="card reveal" id="s2">
+      <div class="step-head">
+        <span class="num">2</span>
+        <div><h2>大家从哪出发？</h2><p>选中某人后，点地图也能改他的位置</p></div>
+        <span class="count" id="memberCount"></span>
       </div>
-      <div class="hint" style="margin-top:6px">选中某位成员后，直接点地图也能设置他的位置</div>
+      <div class="members" id="members"></div>
+      <div class="member-actions">
+        <button class="btn dashed" id="addMember"><svg class="i"><use href="#i-plus"/></svg>添加成员</button>
+        <button class="btn soft" id="inviteBtn"><svg class="i"><use href="#i-link"/></svg>复制邀请链接</button>
+      </div>
+    </section>
+
+    <div class="cta-wrap reveal">
+      <button class="cta" id="solveBtn">
+        <span class="ic"><svg class="i"><use href="#i-target"/></svg></span>
+        <span><b id="ctaTitle">找到最公平的聚点</b><small id="ctaSub">综合每个人的通勤时间与到店热度</small></span>
+        <svg class="i arrow"><use href="#i-arrow"/></svg>
+      </button>
     </div>
+  </aside>
 
-    <button class="btn big" id="solveBtn">📍 找到最公平的聚点</button>
-  </div>
-
-  <div class="col">
-    <div class="card" id="mapWrap">
-      <svg id="svgMap" viewBox="0 0 800 530" preserveAspectRatio="xMidYMid meet"></svg>
+  <section class="stage">
+    <div class="card map-card reveal" id="mapWrap">
+      <svg id="svgMap" viewBox="0 0 800 530" preserveAspectRatio="xMidYMid slice" role="img" aria-label="聚点地图"></svg>
       <div id="amap"></div>
-      <div class="maptip" id="maptip">示例数据 · 深圳示意图</div>
-      <div class="maplegend">● 成员出发地　◆ 推荐聚点　· 候选场所</div>
-    </div>
-
-    <div class="card" id="resultCard" style="display:none">
-      <h2><span class="n">3</span>推荐聚点 <span class="hint" id="resultHint"></span></h2>
-      <div class="results" id="results"></div>
-      <div class="compare" id="compare"></div>
-      <div class="row" style="margin-top:14px">
-        <button class="btn" id="shareBtn">🖼 生成分享卡</button>
-        <span class="hint">分享卡和邀请文案发到群里，朋友点开就能看到路线和加入</span>
+      <div class="map-top">
+        <span class="glass" id="maptip"><span class="live-dot"></span>示例数据 · 深圳</span>
+        <span class="glass" id="mapHint"><svg class="i" style="width:14px;height:14px"><use href="#i-cursor"/></svg>点地图设置「<b id="activeName">我</b>」的出发地</span>
+      </div>
+      <div class="glass legend">
+        <span><i style="background:#2563ff"></i>成员出发地</span>
+        <span><i style="background:#06b6d4;border-radius:3px;transform:rotate(45deg)"></i>推荐聚点</span>
+        <span><i style="background:#94a3b8;width:6px;height:6px"></i>候选场所</span>
+      </div>
+      <div class="loader" id="loader">
+        <div>
+          <div class="radar"></div>
+          <div class="loader-text"><b id="loaderTitle">正在计算聚点</b><span id="loaderStep">获取每个人的路线…</span></div>
+        </div>
       </div>
     </div>
-  </div>
+
+    <div class="card reveal" id="emptyCard">
+      <div class="empty">
+        <div class="feat"><span class="fi" style="background:#eef3ff;color:#2563ff"><svg class="i"><use href="#i-route"/></svg></span><div><b>按真实通勤算</b><span>每个人到每个候选店的路线时间，而不是直线距离</span></div></div>
+        <div class="feat"><span class="fi" style="background:#e7fbf6;color:#10b981"><svg class="i"><use href="#i-scale"/></svg></span><div><b>谁都不吃亏</b><span>优先照顾最远的人，让大家通勤时间更接近</span></div></div>
+        <div class="feat"><span class="fi" style="background:#fff1ea;color:#ff7a45"><svg class="i"><use href="#i-flame"/></svg></span><div><b>避开排队高峰</b><span>结合到店时段热度，少排队多聊天</span></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" hidden>
+      <div class="results-head">
+        <div><h2>为你们找到 3 个聚点</h2><p id="resultHint"></p></div>
+      </div>
+      <div class="results" id="results"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="actionbar">
+        <button class="btn primary" id="shareBtn"><svg class="i"><use href="#i-share"/></svg>生成分享卡</button>
+        <button class="btn ghost" id="openAmap"><svg class="i"><use href="#i-nav"/></svg>在高德地图打开</button>
+        <span class="hint">发到群里，朋友点开就能看路线、改出发地</span>
+      </div>
+    </div>
+  </section>
 </main>
 
-<div class="foot">
-  聚点 · 高德探图者计划参赛作品。示例模式中的场所名称、价格、评分和热度均为模拟数据；切换“高德实时”并填入你自己的高德 Web 端 Key 后使用高德实时 POI 与路线规划。
-</div>
+<div class="foot">聚点 · 高德探图者计划参赛作品 · 示例模式中的场所名称、价格、评分和热度均为模拟数据；切换「高德实时」并填入你自己的高德 Web 端 Key 后使用高德实时 POI 与路线规划</div>
 
-<div class="modal" id="shareModal">
+<div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-label="分享到群聊">
   <div class="sheet">
-    <h3>分享到群聊</h3>
-    <div class="shareGrid">
-      <canvas id="shareCanvas" width="750" height="1060"></canvas>
+    <div class="sheet-hd"><h3>分享到群聊</h3><button class="iconbtn" data-close="shareModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="share-grid">
+      <div class="card-preview"><canvas id="shareCanvas" width="750" height="1100"></canvas></div>
       <div>
-        <div class="field"><label class="hint">邀请文案（自动生成，可修改）</label>
-          <textarea class="msg" id="shareMsg"></textarea></div>
-        <div class="row">
-          <button class="btn" id="copyMsg">复制文案</button>
-          <button class="btn alt" id="dlCard">下载分享卡</button>
-          <button class="btn alt" id="closeShare">关闭</button>
+        <div class="field"><label>邀请文案 · 自动生成，可以改</label><textarea class="msg" id="shareMsg"></textarea></div>
+        <div class="share-actions">
+          <button class="btn primary" id="copyMsg"><svg class="i"><use href="#i-copy"/></svg>复制文案</button>
+          <button class="btn soft" id="dlCard"><svg class="i"><use href="#i-download"/></svg>保存分享卡</button>
         </div>
-        <p class="hint" style="margin-top:12px">每张分享卡都带邀请码。朋友扫码进入后可以添加自己的出发地，下次聚会自动带上他。</p>
+        <div class="share-note"><svg class="i" style="color:#2563ff"><use href="#i-users"/></svg><span>每张分享卡都带邀请码。朋友打开后可以加上自己的出发地，下次他约人时也能用聚点。</span></div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="modal" id="settingsModal">
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="接入高德开放平台">
   <div class="sheet" style="max-width:460px">
-    <h3>接入高德开放平台</h3>
-    <p class="hint">在 lbs.amap.com 控制台创建「Web端(JS API)」Key，并获取安全密钥。只保存在本机浏览器。</p>
-    <div class="field"><label>Key</label><input id="amapKey" placeholder="你的 Web 端 Key"></div>
-    <div class="field"><label>安全密钥 securityJsCode</label><input id="amapSec" placeholder="安全密钥"></div>
+    <div class="sheet-hd"><h3>接入高德开放平台</h3><button class="iconbtn" data-close="settingsModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <p style="margin:0 0 14px;color:var(--sub);font-size:13px">在 lbs.amap.com 控制台创建「Web端(JS API)」Key 并获取安全密钥。只保存在你的浏览器里。</p>
+    <div class="field"><label>Key</label><input id="amapKey" placeholder="你的 Web 端 Key" autocomplete="off"></div>
+    <div class="field"><label>安全密钥 securityJsCode</label><input id="amapSec" placeholder="安全密钥" autocomplete="off"></div>
     <div class="field"><label>城市</label><input id="amapCity" value="深圳"></div>
-    <div class="row"><button class="btn" id="saveSettings">保存并切换到实时</button><button class="btn alt" id="closeSettings">取消</button></div>
+    <div class="share-actions"><button class="btn primary" id="saveSettings">保存并切换到实时</button><button class="btn ghost" data-close="settingsModal">取消</button></div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"><svg class="i"><use href="#i-check"/></svg><span></span></div>
 
 <script src="data.js"></script>
 <script src="app.js"></script>
