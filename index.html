@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聚点 · 让每个人都不远</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">聚</div>
+  <div>
+    <h1>聚点</h1>
+    <div class="tag">一句话约人，算出对每个人都公平的见面点</div>
+  </div>
+  <div class="sp"></div>
+  <span class="badge" id="footprint">我的聚点足迹：0 次 · 为朋友省下 0 分钟</span>
+  <div class="mode">
+    <button id="modeDemo" class="on">示例数据</button>
+    <button id="modeLive">高德实时</button>
+  </div>
+  <button class="ghost" id="openSettings">⚙ 高德 Key</button>
+</header>
+
+<main>
+  <div class="col">
+    <div class="joinbar" id="joinbar">
+      <span>👋 <b id="joinHost">朋友</b> 邀请你加入聚会，选好你的出发地就能一起算聚点。</span>
+      <button class="btn" id="joinBtn">我也加入</button>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">1</span>一句话发起聚会</h2>
+      <textarea id="nl">周六晚上7点，5个人想吃火锅，人均100左右，大家都坐地铁</textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="parseBtn">✨ 解析需求</button>
+        <span class="hint">识别人数、品类、预算、出行方式和时间，可再手动改</span>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>每个人从哪出发</h2>
+      <div id="members"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn alt" id="addMember">＋ 添加成员</button>
+        <button class="btn alt" id="inviteBtn">🔗 生成邀请链接</button>
+      </div>
+      <div class="hint" style="margin-top:6px">选中某位成员后，直接点地图也能设置他的位置</div>
+    </div>
+
+    <button class="btn big" id="solveBtn">📍 找到最公平的聚点</button>
+  </div>
+
+  <div class="col">
+    <div class="card" id="mapWrap">
+      <svg id="svgMap" viewBox="0 0 800 530" preserveAspectRatio="xMidYMid meet"></svg>
+      <div id="amap"></div>
+      <div class="maptip" id="maptip">示例数据 · 深圳示意图</div>
+      <div class="maplegend">● 成员出发地　◆ 推荐聚点　· 候选场所</div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none">
+      <h2><span class="n">3</span>推荐聚点 <span class="hint" id="resultHint"></span></h2>
+      <div class="results" id="results"></div>
+      <div class="compare" id="compare"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="shareBtn">🖼 生成分享卡</button>
+        <span class="hint">分享卡和邀请文案发到群里，朋友点开就能看到路线和加入</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="foot">
+  聚点 · 高德探图者计划参赛作品。示例模式中的场所名称、价格、评分和热度均为模拟数据；切换“高德实时”并填入你自己的高德 Web 端 Key 后使用高德实时 POI 与路线规划。
+</div>
+
+<div class="modal" id="shareModal">
+  <div class="sheet">
+    <h3>分享到群聊</h3>
+    <div class="shareGrid">
+      <canvas id="shareCanvas" width="750" height="1060"></canvas>
+      <div>
+        <div class="field"><label class="hint">邀请文案（自动生成，可修改）</label>
+          <textarea class="msg" id="shareMsg"></textarea></div>
+        <div class="row">
+          <button class="btn" id="copyMsg">复制文案</button>
+          <button class="btn alt" id="dlCard">下载分享卡</button>
+          <button class="btn alt" id="closeShare">关闭</button>
+        </div>
+        <p class="hint" style="margin-top:12px">每张分享卡都带邀请码。朋友扫码进入后可以添加自己的出发地，下次聚会自动带上他。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal">
+  <div class="sheet" style="max-width:460px">
+    <h3>接入高德开放平台</h3>
+    <p class="hint">在 lbs.amap.com 控制台创建「Web端(JS API)」Key，并获取安全密钥。只保存在本机浏览器。</p>
+    <div class="field"><label>Key</label><input id="amapKey" placeholder="你的 Web 端 Key"></div>
+    <div class="field"><label>安全密钥 securityJsCode</label><input id="amapSec" placeholder="安全密钥"></div>
+    <div class="field"><label>城市</label><input id="amapCity" value="深圳"></div>
+    <div class="row"><button class="btn" id="saveSettings">保存并切换到实时</button><button class="btn alt" id="closeSettings">取消</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
