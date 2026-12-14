@@ -42,7 +42,13 @@
       const s = document.createElement("script");
       s.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(cfg.key)}&plugin=AMap.Geocoder,AMap.PlaceSearch,AMap.Transfer,AMap.Driving,AMap.Riding`;
       s.onload = () => (window.AMap ? res(window.AMap) : rej(new Error("高德 JS API 加载失败")));
-      s.onerror = () => { ready = null; rej(new Error("高德 JS API 加载失败，请检查网络和 Key")); };
+      // 加载失败时高德会返回 JSON 说明原因，读出来给用户一个能照着改的提示
+      s.onerror = () => {
+        ready = null;
+        const tips = { INVALID_USER_DOMAIN: `这个 Key 设置了域名白名单，请在高德控制台把「${location.hostname}」加进白名单`, INVALID_USER_KEY: "Key 不对，请确认是「Web端(JS API)」类型的 Key", USERKEY_PLAT_NOMATCH: "Key 类型不对：这里需要「Web端(JS API)」Key，不是 Web 服务 Key", INVALID_USER_SCODE: "安全密钥不对，请检查 securityJsCode", DAILY_QUERY_OVER_LIMIT: "今日调用量已用完" };
+        fetch(s.src).then((r) => r.json()).then((j) => rej(new Error(`高德返回 ${j.info}：${tips[j.info] || "请检查 Key 和安全密钥"}`)))
+          .catch(() => rej(new Error("高德 JS API 加载失败，请检查网络")));
+      };
       document.head.appendChild(s);
     });
     return ready;
@@ -56,8 +62,8 @@
       res({ ok, n: ok ? r.geocodes.length : 0, value: ok ? { lng: r.geocodes[0].location.lng, lat: r.geocodes[0].location.lat } : null });
     })));
 
-  const nearby = (kw, c, radius) => call("around", { keywords: kw, location: `${c.lng.toFixed(5)},${c.lat.toFixed(5)}`, radius, city: city(), page_size: 20 }, () => new Promise((res) =>
-    new AMap.PlaceSearch({ pageSize: 20, city: city(), citylimit: true, extensions: "all" }).searchNearBy(kw, [c.lng, c.lat], radius, (st, r) => {
+  const nearby = (kw, c, radius, type) => call("around", { keywords: kw, ...(type ? { types: type } : {}), location: `${c.lng.toFixed(5)},${c.lat.toFixed(5)}`, radius, city: city(), page_size: 12 }, () => new Promise((res) =>
+    new AMap.PlaceSearch({ pageSize: 12, city: city(), citylimit: true, extensions: "all", ...(type ? { type } : {}) }).searchNearBy(kw, [c.lng, c.lat], radius, (st, r) => {
       const pois = st === "complete" && r.poiList ? r.poiList.pois : [];
       res({ ok: pois.length > 0, n: pois.length, value: pois });
     }))).then((v) => v || []);

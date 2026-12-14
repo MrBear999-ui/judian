@@ -57,13 +57,28 @@
     return { v, times, ...s, crowd, queue: q, cost: w.max * s.max + w.avg * s.avg + w.std * s.std + 0.8 * q + budgetPen - rate };
   }
 
-  // 前三名来自不同商圈，给大家真正不同的选择
+  // 前三名来自不同商圈，给大家真正不同的选择（实时数据没有商圈时用 zone：行政区 + 约 2.5 公里网格）
+  const zoneOf = (p, adname) => `${adname || ""}|${Math.round(p.lng * 40)}|${Math.round(p.lat * 40)}`;
   function pickTop(scored, n = 3) {
     const top = [], areas = new Set();
-    for (const s of scored.slice().sort((a, b) => a.cost - b.cost)) { if (areas.has(s.v.area)) continue; top.push(s); areas.add(s.v.area); if (top.length === n) break; }
+    for (const s of scored.slice().sort((a, b) => a.cost - b.cost)) { const k = s.v.zone || s.v.area; if (areas.has(k)) continue; top.push(s); areas.add(k); if (top.length === n) break; }
     return top;
   }
 
+  // 实时模式找候选：在几何中心，以及“中心往离中心最远的两个人方向挪 35%”的两个点各搜一次，
+  // 避免候选全挤在中心 2 公里内，也给离得远的人一些“往我这边靠”的选择
+  function searchCenters(ms) {
+    const c = centroid(ms), far = ms.slice().sort((a, b) => km(c, b) - km(c, a)).slice(0, 2);
+    return [c, ...far.map((m) => ({ lng: c.lng + (m.lng - c.lng) * 0.35, lat: c.lat + (m.lat - c.lat) * 0.35 }))];
+  }
+  // 多组搜索结果去重后按 zone 轮流取，得到分散的 n 个候选
+  function diversify(lists, n = 10) {
+    const seen = new Set(), byZone = new Map();
+    lists.flat().forEach((v) => { if (seen.has(v.id)) return; seen.add(v.id); const k = v.zone || v.area; if (!byZone.has(k)) byZone.set(k, []); byZone.get(k).push(v); });
+    const out = [], qs = [...byZone.values()];
+    while (out.length < n && qs.some((q) => q.length)) qs.forEach((q) => { if (q.length && out.length < n) out.push(q.shift()); });
+    return out;
+  }
   const centroid = (ms) => ({ lng: ms.reduce((s, m) => s + m.lng, 0) / ms.length, lat: ms.reduce((s, m) => s + m.lat, 0) / ms.length });
 
   // 示例模式求解。基线 = 发起人（第 1 个成员）附近最近的同品类场所，也就是大家平时最常见的约法
@@ -163,5 +178,5 @@
     return out;
   }
 
-  return { clamp, km, estMinutes, crowdAt, queueMin, crowdLvl, stats, weightsFor, scoreVenue, pickTop, centroid, solve, carbon, CO2, parseNL, sanitizeShared, benchmark, W_FAIR, W_FAST };
+  return { clamp, zoneOf, searchCenters, diversify, km, estMinutes, crowdAt, queueMin, crowdLvl, stats, weightsFor, scoreVenue, pickTop, centroid, solve, carbon, CO2, parseNL, sanitizeShared, benchmark, W_FAIR, W_FAST };
 });

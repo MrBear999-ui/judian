@@ -20,7 +20,7 @@
   const AVATARS = [1, 2, 3, 4, 5, 6].map((n) => `assets/av${n}.webp`);
   const avatar = (i) => AVATARS[i % AVATARS.length];
   const catImg = (c) => (D.CATEGORIES[c] || {}).img || "";
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = document.documentElement.classList.contains("calm"); // 顶栏“动效”开关
 
   const state = {
     req: { people: 5, cat: "火锅", budget: 100, mode: "transit", hour: 19, day: "周六" },
@@ -166,13 +166,15 @@
     }
     const c = A.centroid(ms);
     progress(`在大家中间搜索「${req.cat}」`);
-    let pois = await AM.nearby(req.cat, c, 5000);
-    if (pois.length < 3) pois = pois.concat(await AM.nearby(req.cat, c, 15000));
-    const cands = pois.slice(0, 8).map((p, i) => ({
-      id: p.id || "p" + i, name: p.name, cat: req.cat, area: p.business_area || p.adname || p.address || p.name,
+    const toV = (p, i) => ({
+      id: p.id || "p" + i, name: p.name, cat: req.cat, area: p.business_area || p.adname || p.address || p.name, zone: p.business_area || A.zoneOf({ lng: p.location.lng, lat: p.location.lat }, p.adname),
       lng: p.location.lng, lat: p.location.lat,
       price: p.biz_ext && +p.biz_ext.cost ? +p.biz_ext.cost : null, rating: p.biz_ext && +p.biz_ext.rating ? +p.biz_ext.rating : null, pop: 0.7
-    }));
+    });
+    const lists = [];
+    for (const p of A.searchCenters(ms)) lists.push((await AM.nearby(req.cat, p, 3000, D.CATEGORIES[req.cat].types)).map(toV));
+    if (lists.flat().length < 3) lists.push((await AM.nearby(req.cat, c, 15000, D.CATEGORIES[req.cat].types)).map(toV));
+    const cands = A.diversify(lists, 10);
     if (!cands.length) throw new Error("附近没有搜到合适的场所");
     const scored = [];
     for (const v of cands) {
@@ -221,6 +223,7 @@
         const d = curve(proj(m), dp, i % 2 ? 0.14 : -0.14), c = COLORS[i % COLORS.length];
         h += `<path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>
           <path class="route" pathLength="1" style="animation-delay:${i * 90}ms" d="${d}" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>
+          ${reduceMotion ? "" : `<path class="flow" style="animation-delay:${1.2 + i * 0.09}s" d="${d}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`}
           ${reduceMotion ? "" : `<circle r="4.5" fill="#fff" stroke="${c}" stroke-width="2.5"><animateMotion dur="${2.4 + i * 0.25}s" repeatCount="indefinite" path="${d}" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".4 0 .2 1"/></circle>`}`;
       });
       R.top.forEach((t, i) => {
@@ -532,10 +535,27 @@
       + `<table class="tb"><tr><th>时间</th><th>评价</th><th>品类</th><th>人数</th><th>公平指数</th><th>偏好</th></tr>${L.slice().reverse().slice(0, 50).map((x) => `<tr><td>${esc(x.time.slice(5, 16).replace("T", " "))}</td><td>${x.verdict === "up" ? "👍 靠谱" : "👎 不太行"}</td><td>${esc(x.cat)}</td><td>${+x.people}</td><td>${+x.fair}</td><td>${+x.pref}</td></tr>`).join("")}</table>`
       : `<p class="empty-log">还没有反馈。算出聚点后点结果下方的「👍 靠谱 / 👎 不太行」，反馈只保存在本机浏览器，可导出。</p>`;
   }
+  // 命令行版（cli/judian.mjs）用高德 Web 服务在真实数据上跑出的结果，汇总在 cli/out/summary.json
+  async function renderReal() {
+    const box = $("#labReal");
+    let S;
+    try { S = await (await fetch("cli/out/summary.json", { cache: "no-store" })).json(); }
+    catch (e) { box.innerHTML = `<p class="empty-log">读取不到实测结果（直接双击打开 index.html 时浏览器不允许读取本地文件，请用在线链接或本地服务器打开）。</p>`; return; }
+    const sign = (v) => (v > 0 ? "−" + v : v < 0 ? "+" + -v : "0");
+    box.innerHTML = `<p class="lab-sub">用高德 Web 服务在深圳真实地址上跑的 ${S.runs.length} 个任务：地理编码、周边搜索、公交路线规划全部来自高德，共调用 ${S.calls} 次，成功 ${S.ok} 次。复现：<code>node cli/judian.mjs cli/tasks/xxx.json</code></p>`
+      + S.runs.map((r) => `<div class="real">
+        <div class="real-h"><b>${esc(r.nl)}</b><span>${r.members.map((m) => esc(m.name + "·" + m.addr.replace(/^深圳市.{2,3}区/, ""))).join("　")}</span></div>
+        <table class="tb"><tr><th>方案</th><th>场所</th><th>最远</th><th>平均</th><th>快慢差</th><th>公平指数</th><th>人均</th></tr>
+        ${[["约在发起人附近", r.host], ["几何中心最近的店", r.center], ["聚点首选", r.top[0]]].filter((x) => x[1]).map(([n, x], i) => `<tr class="${i === 2 ? "ours" : ""}"><td>${n}</td><td>${esc(x.venue.name)}</td><td>${x.max} 分</td><td>${Math.round(x.avg)} 分</td><td>${x.max - Math.min(...x.times)} 分</td><td>${x.fair}</td><td>${x.venue.price ? "¥" + x.venue.price : "-"}</td></tr>`).join("")}
+        </table>
+        ${r.host ? `<p class="real-c">对比发起人附近：最远者 ${sign(r.host.max - r.top[0].max)} 分钟 · 快慢差 ${r.host.max - Math.min(...r.host.times)} → ${r.top[0].max - Math.min(...r.top[0].times)} 分钟 · 公平指数 ${r.host.fair} → ${r.top[0].fair}</p>` : ""}
+      </div>`).join("")
+      + `<p class="bm-note">说明：真实数据里，“约在发起人附近”有时最远者时间并不长（例如发起人恰好在地铁枢纽），聚点的主要收益是把大家的通勤拉平、并匹配预算；完整调用日志见 cli/out/。</p>`;
+  }
   function openLab(tab = "bench") {
     $$(".lab-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
     $$(".lab-pane").forEach((p) => (p.hidden = p.dataset.pane !== tab));
-    ({ bench: renderBench, log: renderLog, fb: renderFb })[tab]();
+    ({ bench: renderBench, real: renderReal, log: renderLog, fb: renderFb })[tab]();
     if (!$("#labModal").classList.contains("on")) openModal("labModal");
   }
   $$(".lab-tabs button").forEach((b) => b.addEventListener("click", () => openLab(b.dataset.tab)));

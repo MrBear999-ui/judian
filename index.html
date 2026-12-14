@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fc">
 <title>聚点 · 让每个人都不远</title>
+<script>if(localStorage.getItem("jd_motion")==="calm")document.documentElement.classList.add("calm")</script>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <!-- 图标 -->
@@ -62,6 +63,7 @@
     <button id="modeDemo" class="on" role="tab">示例数据</button>
     <button id="modeLive" role="tab">高德实时</button>
   </div>
+  <button class="iconbtn" id="motionBtn" aria-label="动效开关"><svg class="i"><use href="#i-spark"/></svg></button>
   <button class="iconbtn" data-lab="bench" title="实验室：基准实验 / 调用日志 / 用户反馈" aria-label="实验室"><svg class="i"><use href="#i-lab"/></svg></button>
   <button class="iconbtn" id="openSettings" title="接入高德 Key" aria-label="接入高德 Key"><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
@@ -206,8 +208,9 @@
 <div class="modal" id="labModal" role="dialog" aria-modal="true" aria-label="实验室">
   <div class="sheet">
     <div class="sheet-hd"><h3>实验室 · 可复现的证据</h3><button class="iconbtn" data-close="labModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <div class="lab-tabs" role="tablist"><button data-tab="bench" class="on">基准实验</button><button data-tab="log">高德调用日志</button><button data-tab="fb">用户反馈</button></div>
+    <div class="lab-tabs" role="tablist"><button data-tab="bench" class="on">基准实验</button><button data-tab="real">高德实测</button><button data-tab="log">高德调用日志</button><button data-tab="fb">用户反馈</button></div>
     <div class="lab-pane" data-pane="bench"><div id="labBench"></div><div class="lab-act"><button class="btn ghost sm" id="exportBench"><svg class="i"><use href="#i-download"/></svg>导出实验结果 JSON</button></div></div>
+    <div class="lab-pane" data-pane="real" hidden><div id="labReal"></div></div>
     <div class="lab-pane" data-pane="log" hidden>
       <p class="lab-sub"><span id="labLogSum"></span>。每一次高德能力调用的接口、对应的 Web 服务路径与高德 MCP 工具名、参数、状态、耗时都在这里。</p>
       <div class="tb-wrap"><table class="tb"><thead><tr><th>时间</th><th>高德接口</th><th>MCP 工具</th><th>参数</th><th>状态</th><th>耗时</th><th>条数</th></tr></thead><tbody id="labLog"></tbody></table></div>
@@ -219,9 +222,10 @@
 
 <div class="toast" id="toast" role="status"><svg class="i"><use href="#i-check"/></svg><span></span></div>
 
-<script src="data.js?v=3"></script>
-<script src="algo.js?v=3"></script>
-<script src="amap.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="data.js?v=6"></script>
+<script src="algo.js?v=6"></script>
+<script src="amap.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="fx.js?v=6"></script>
 </body>
 </html>
