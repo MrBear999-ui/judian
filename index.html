@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fc">
 <title>聚点 · 让每个人都不远</title>
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preload" as="image" href="assets/hero.webp">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <!-- 图标 -->
@@ -36,15 +38,16 @@
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3s5 4.5 5 9.5a5 5 0 01-10 0C7 9 9.5 7 9.5 7s.3 2.6 2 3.6C11 7 12 3 12 3z"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
   <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/></symbol>
+  <symbol id="i-lab" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 013 2l-1 4h5.5a2 2 0 012 2.3l-1.2 6A2 2 0 0117.3 20H7"/></symbol>
 </svg>
 
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <header class="topbar">
   <div class="brand">
-    <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2" fill="#fff" opacity=".85"/><circle cx="19" cy="7" r="2" fill="#fff" opacity=".85"/><circle cx="7" cy="19" r="2" fill="#fff" opacity=".85"/><path d="M6.4 7.2l4.2 3.6M17.6 8.2l-4.2 2.6M8 17.6l2.6-3.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><circle cx="12" cy="12.4" r="3.2" fill="#fff"/></svg>
-    </div>
+    <div class="logo" aria-hidden="true"><img src="assets/logo.webp" alt=""></div>
     <div><h1>聚点</h1><p>一句话约人，算出对每个人都公平的见面点</p></div>
   </div>
   <nav class="stepper" aria-label="进度">
@@ -59,6 +62,7 @@
     <button id="modeDemo" class="on" role="tab">示例数据</button>
     <button id="modeLive" role="tab">高德实时</button>
   </div>
+  <button class="iconbtn" data-lab="bench" title="实验室：基准实验 / 调用日志 / 用户反馈" aria-label="实验室"><svg class="i"><use href="#i-lab"/></svg></button>
   <button class="iconbtn" id="openSettings" title="接入高德 Key" aria-label="接入高德 Key"><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
 
@@ -120,30 +124,50 @@
       </div>
       <div class="loader" id="loader">
         <div>
-          <div class="radar"></div>
+          <div class="radar"><img src="assets/logo.webp" alt=""></div>
           <div class="loader-text"><b id="loaderTitle">正在计算聚点</b><span id="loaderStep">获取每个人的路线…</span></div>
         </div>
       </div>
     </div>
 
     <div class="card reveal" id="emptyCard">
+      <div class="hero">
+        <div class="hero-txt">
+          <span class="eyebrow">高德出行能力 × 公平算法</span>
+          <h2>约在哪，<em>别再让一个人跑最远</em></h2>
+          <p>说一句需求、加上每个人的出发地，聚点按真实通勤时间和到店热度，算出对每个人都公平的见面点。</p>
+          <div class="hero-stats">
+            <div><b id="hsMax">−23%</b><span>最远者通勤</span></div>
+            <div><b id="hsFair">+26</b><span>公平指数</span></div>
+            <div><b id="hsN">300</b><span>组基准实验</span></div>
+          </div>
+          <button class="btn soft sm" data-lab="bench"><svg class="i"><use href="#i-lab"/></svg>看看基准实验怎么做的</button>
+        </div>
+        <img class="hero-img" src="assets/hero.webp" alt="城市里几位朋友的路线汇聚到同一个见面点" width="960" height="606">
+      </div>
       <div class="empty">
-        <div class="feat"><span class="fi" style="background:#eef3ff;color:#2563ff"><svg class="i"><use href="#i-route"/></svg></span><div><b>按真实通勤算</b><span>每个人到每个候选店的路线时间，而不是直线距离</span></div></div>
-        <div class="feat"><span class="fi" style="background:#e7fbf6;color:#10b981"><svg class="i"><use href="#i-scale"/></svg></span><div><b>谁都不吃亏</b><span>优先照顾最远的人，让大家通勤时间更接近</span></div></div>
-        <div class="feat"><span class="fi" style="background:#fff1ea;color:#ff7a45"><svg class="i"><use href="#i-flame"/></svg></span><div><b>避开排队高峰</b><span>结合到店时段热度，少排队多聊天</span></div></div>
+        <div class="feat"><img class="fi3d" src="assets/feat_route.webp" alt=""><div><b>按真实通勤算</b><span>每个人到每个候选店的路线时间，叠加到店热度，不看直线距离</span></div></div>
+        <div class="feat"><img class="fi3d" src="assets/feat_fair.webp" alt=""><div><b>谁都不吃亏</b><span>优先照顾最远的人，让大家通勤时间更接近，偏好可调</span></div></div>
+        <div class="feat"><img class="fi3d" src="assets/feat_share.webp" alt=""><div><b>一键发到群里</b><span>分享卡带邀请链接，朋友点开就能加上自己的出发地</span></div></div>
       </div>
     </div>
 
     <div class="card" id="resultCard" hidden>
       <div class="results-head">
         <div><h2>为你们找到 3 个聚点</h2><p id="resultHint"></p></div>
+        <div class="pref">
+          <div class="pref-l"><span>更照顾最远的人</span><span>大家总时间更短</span></div>
+          <input type="range" id="pref" min="0" max="100" step="10" value="0" aria-label="公平与总时间的偏好">
+          <small id="prefW"></small>
+        </div>
       </div>
       <div class="results" id="results"></div>
       <div class="kpis" id="kpis"></div>
       <div class="actionbar">
         <button class="btn primary" id="shareBtn"><svg class="i"><use href="#i-share"/></svg>生成分享卡</button>
         <button class="btn ghost" id="openAmap"><svg class="i"><use href="#i-nav"/></svg>在高德地图打开</button>
-        <span class="hint">发到群里，朋友点开就能看路线、改出发地</span>
+        <span class="fb"><span>这个推荐靠谱吗？</span><button class="chipbtn" data-fb="up">👍 靠谱</button><button class="chipbtn" data-fb="down">👎 不太行</button></span>
+        <button class="btn ghost sm" data-lab="log"><svg class="i"><use href="#i-lab"/></svg>高德调用日志</button>
       </div>
     </div>
   </section>
@@ -171,7 +195,7 @@
 <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="接入高德开放平台">
   <div class="sheet" style="max-width:460px">
     <div class="sheet-hd"><h3>接入高德开放平台</h3><button class="iconbtn" data-close="settingsModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <p style="margin:0 0 14px;color:var(--sub);font-size:13px">在 lbs.amap.com 控制台创建「Web端(JS API)」Key 并获取安全密钥。只保存在你的浏览器里。</p>
+    <p style="margin:0 0 14px;color:var(--sub);font-size:13px">在 lbs.amap.com 控制台创建「Web端(JS API)」Key 并获取安全密钥。只保存在你的浏览器里。换城市只要改下面的城市名：地址解析、周边搜索、公交规划都会限定在该城市。</p>
     <div class="field"><label>Key</label><input id="amapKey" placeholder="你的 Web 端 Key" autocomplete="off"></div>
     <div class="field"><label>安全密钥 securityJsCode</label><input id="amapSec" placeholder="安全密钥" autocomplete="off"></div>
     <div class="field"><label>城市</label><input id="amapCity" value="深圳"></div>
@@ -179,9 +203,25 @@
   </div>
 </div>
 
+<div class="modal" id="labModal" role="dialog" aria-modal="true" aria-label="实验室">
+  <div class="sheet">
+    <div class="sheet-hd"><h3>实验室 · 可复现的证据</h3><button class="iconbtn" data-close="labModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="lab-tabs" role="tablist"><button data-tab="bench" class="on">基准实验</button><button data-tab="log">高德调用日志</button><button data-tab="fb">用户反馈</button></div>
+    <div class="lab-pane" data-pane="bench"><div id="labBench"></div><div class="lab-act"><button class="btn ghost sm" id="exportBench"><svg class="i"><use href="#i-download"/></svg>导出实验结果 JSON</button></div></div>
+    <div class="lab-pane" data-pane="log" hidden>
+      <p class="lab-sub"><span id="labLogSum"></span>。每一次高德能力调用的接口、对应的 Web 服务路径与高德 MCP 工具名、参数、状态、耗时都在这里。</p>
+      <div class="tb-wrap"><table class="tb"><thead><tr><th>时间</th><th>高德接口</th><th>MCP 工具</th><th>参数</th><th>状态</th><th>耗时</th><th>条数</th></tr></thead><tbody id="labLog"></tbody></table></div>
+      <div class="lab-act"><button class="btn ghost sm" id="exportLog"><svg class="i"><use href="#i-download"/></svg>导出调用日志 JSON</button></div>
+    </div>
+    <div class="lab-pane" data-pane="fb" hidden><div id="labFb"></div><div class="lab-act"><button class="btn ghost sm" id="exportFb"><svg class="i"><use href="#i-download"/></svg>导出反馈 JSON</button></div></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"><svg class="i"><use href="#i-check"/></svg><span></span></div>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=3"></script>
+<script src="algo.js?v=3"></script>
+<script src="amap.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

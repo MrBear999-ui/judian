@@ -54,14 +54,14 @@ window.JD_DATA = (function () {
   const sport =  [0.05,0.02,0.01,0.01,0.01,0.05,0.3,0.45,0.4,0.45,0.55,0.4,0.3,0.3,0.4,0.55,0.7,0.85,0.95,1.0,0.9,0.7,0.4,0.15];
 
   const CATEGORIES = {
-    "火锅": { kw: ["火锅", "涮"], names: ["老灶火锅", "山城小馆火锅", "牛油印象火锅"], price: 110, curve: dinner, icon: "🍲" },
-    "咖啡": { kw: ["咖啡", "下午茶", "奶茶", "喝东西"], names: ["拾光咖啡", "转角咖啡", "豆仓咖啡"], price: 40, curve: cafe, icon: "☕" },
-    "烧烤": { kw: ["烧烤", "夜宵", "撸串", "宵夜"], names: ["炭语烧烤", "夜宵研究所"], price: 90, curve: night, icon: "🍢" },
-    "桌游": { kw: ["桌游", "剧本杀", "KTV", "唱歌", "K歌"], names: ["方块桌游", "声浪KTV"], price: 80, curve: play, icon: "🎲" },
-    "粤菜": { kw: ["早茶", "粤菜", "茶餐厅", "饮茶"], names: ["老广早茶", "港记茶餐厅"], price: 85, curve: morning, icon: "🥟" },
-    "西餐": { kw: ["西餐", "牛排", "披萨", "意面"], names: ["橄榄树西餐", "炉边披萨"], price: 150, curve: dinner, icon: "🍝" },
-    "日料": { kw: ["日料", "寿司", "居酒屋"], names: ["鮨一日料", "小町居酒屋"], price: 160, curve: dinner, icon: "🍣" },
-    "运动": { kw: ["羽毛球", "篮球", "运动", "打球", "健身"], names: ["飞羽羽毛球馆", "城市篮球公园"], price: 50, curve: sport, icon: "🏸" }
+    "火锅": { kw: ["火锅", "涮"], names: ["老灶火锅", "山城小馆火锅", "牛油印象火锅"], price: 110, curve: dinner, icon: "🍲", img: "assets/cat_huoguo.webp" },
+    "咖啡": { kw: ["咖啡", "下午茶", "奶茶", "喝东西"], names: ["拾光咖啡", "转角咖啡", "豆仓咖啡"], price: 40, curve: cafe, icon: "☕", img: "assets/cat_kafei.webp" },
+    "烧烤": { kw: ["烧烤", "夜宵", "撸串", "宵夜"], names: ["炭语烧烤", "夜宵研究所"], price: 90, curve: night, icon: "🍢", img: "assets/cat_shaokao.webp" },
+    "桌游": { kw: ["桌游", "剧本杀", "KTV", "唱歌", "K歌"], names: ["方块桌游", "声浪KTV"], price: 80, curve: play, icon: "🎲", img: "assets/cat_zhuoyou.webp" },
+    "粤菜": { kw: ["早茶", "粤菜", "茶餐厅", "饮茶"], names: ["老广早茶", "港记茶餐厅"], price: 85, curve: morning, icon: "🥟", img: "assets/cat_yuecai.webp" },
+    "西餐": { kw: ["西餐", "牛排", "披萨", "意面"], names: ["橄榄树西餐", "炉边披萨"], price: 150, curve: dinner, icon: "🍝", img: "assets/cat_xican.webp" },
+    "日料": { kw: ["日料", "寿司", "居酒屋"], names: ["鮨一日料", "小町居酒屋"], price: 160, curve: dinner, icon: "🍣", img: "assets/cat_riliao.webp" },
+    "运动": { kw: ["羽毛球", "篮球", "运动", "打球", "健身"], names: ["飞羽羽毛球馆", "城市篮球公园"], price: 50, curve: sport, icon: "🏸", img: "assets/cat_yundong.webp" }
   };
 
   // 伪随机（固定种子，保证每次演示一致）

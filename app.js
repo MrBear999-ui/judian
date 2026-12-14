@@ -1,6 +1,6 @@
 /* 聚点 · 主逻辑 */
 (function () {
-  const D = window.JD_DATA;
+  const D = window.JD_DATA, A = window.JD_ALGO, AM = window.JD_AMAP;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const ICON = (n, st = "") => `<svg class="i" ${st ? `style="${st}"` : ""}><use href="#i-${n}"/></svg>`;
@@ -10,33 +10,33 @@
   const MODES = { transit: "地铁/公交", drive: "开车", bike: "骑行" };
   const DAYS = ["今天", "明天", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
   const PRESETS = [
-    { t: "🍲 火锅局", s: "周六晚上7点，5个人想吃火锅，人均100左右，大家都坐地铁" },
-    { t: "☕ 下午咖啡", s: "明天下午3点，3个人喝咖啡聊聊天，人均40，骑车过去" },
-    { t: "🍢 夜宵撸串", s: "周五晚上10点，4个人吃夜宵烧烤，人均80，打车" },
-    { t: "🥟 周末早茶", s: "周日上午10点，6个人去饮早茶，人均90，坐地铁" },
-    { t: "🏸 约球", s: "周六下午5点，4个人打羽毛球，人均50，开车" }
+    { t: "火锅局", c: "火锅", s: "周六晚上7点，5个人想吃火锅，人均100左右，大家都坐地铁" },
+    { t: "下午咖啡", c: "咖啡", s: "明天下午3点，3个人喝咖啡聊聊天，人均40，骑车过去" },
+    { t: "夜宵撸串", c: "烧烤", s: "周五晚上10点，4个人吃夜宵烧烤，人均80，打车" },
+    { t: "周末早茶", c: "粤菜", s: "周日上午10点，6个人去饮早茶，人均90，坐地铁" },
+    { t: "约球", c: "运动", s: "周六下午5点，4个人打羽毛球，人均50，开车" }
   ];
+  // 生图素材（gpt-image-2 生成，提示词和费用记录见 assets/genimg_log.jsonl）
+  const AVATARS = [1, 2, 3, 4, 5, 6].map((n) => `assets/av${n}.webp`);
+  const avatar = (i) => AVATARS[i % AVATARS.length];
+  const catImg = (c) => (D.CATEGORIES[c] || {}).img || "";
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const state = {
     req: { people: 5, cat: "火锅", budget: 100, mode: "transit", hour: 19, day: "周六" },
-    members: [], active: 0, results: null, sel: 0, live: false, touched: false, justAdded: -1,
+    members: [], active: 0, results: null, sel: 0, live: false, touched: false, justAdded: -1, pref: 0,
     cfg: JSON.parse(localStorage.getItem("jd_cfg") || "{}")
   };
 
   // ---------- 工具 ----------
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const { clamp, km, estMinutes, queueMin, crowdLvl, stats } = A;
+  const crowdAt = (v, hour, day) => A.crowdAt(v, hour, day, D.CATEGORIES);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const placeBy = (n) => D.PLACES.find((p) => p.name === n);
   function toast(t, icon = "check") {
     const el = $("#toast"); el.querySelector("use").setAttribute("href", "#i-" + icon); el.querySelector("span").textContent = t;
     el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2400);
-  }
-  function km(a, b) {
-    const R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
-    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(h));
   }
   function countUp(el, to, { from = 0, dur = 900, fmt = (v) => Math.round(v) } = {}) {
     if (reduceMotion) { el.textContent = fmt(to); return; }
@@ -45,57 +45,22 @@
     requestAnimationFrame(step);
   }
 
-  // ---------- 通勤估算（示例模式） ----------
-  function estMinutes(a, b, mode, hour) {
-    const d = km(a, b);
-    if (mode === "drive") { const peak = [8, 9, 18, 19].includes(hour) ? 1.35 : 1; return Math.round(d * 1.4 / 26 * 60 * peak + 8); }
-    if (mode === "bike") return Math.round(d * 1.25 / 13 * 60 + 2);
-    if (d < 1.2) return Math.round(d / 4.5 * 60 + 2);
-    return Math.round(d * 1.3 / 30 * 60 + 12);
-  }
-  function crowdAt(v, hour, day) {
-    const curve = (D.CATEGORIES[v.cat] || D.CATEGORIES["火锅"]).curve;
-    const wk = ["周六", "周日"].includes(day) ? 1.12 : 1;
-    return clamp((v.pop ?? 0.7) * curve[hour] * wk, 0, 1);
-  }
-  const queueMin = (c) => (c > 0.65 ? Math.round((c - 0.65) * 90) : 0);
-  const crowdLvl = (c) => (c > 0.75 ? ["拥挤", "high"] : c > 0.5 ? ["较忙", "mid"] : ["宽松", "low"]);
-  function stats(times) {
-    const max = Math.max(...times), min = Math.min(...times), sum = times.reduce((s, x) => s + x, 0), avg = sum / times.length;
-    const std = Math.sqrt(times.reduce((s, x) => s + (x - avg) ** 2, 0) / times.length);
-    return { max, min, avg, std, sum, fair: clamp(Math.round(100 - (std / avg) * 130), 0, 100) };
-  }
-
   // ---------- 1. 一句话需求解析 ----------
-  const CN = { 两: 2, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
-  function parseNL(t) {
-    const r = { ...state.req };
-    let m = t.match(/(\d+|[两一二三四五六七八九十])\s*个?人/);
-    if (m) r.people = clamp(isNaN(+m[1]) ? CN[m[1]] : +m[1], 2, 8);
-    for (const [cat, c] of Object.entries(D.CATEGORIES)) if (c.kw.some((k) => t.includes(k))) { r.cat = cat; break; }
-    m = t.match(/人均\s*(\d+)/) || t.match(/(\d+)\s*(块|元)/);
-    if (m) r.budget = +m[1];
-    if (/开车|自驾|打车/.test(t)) r.mode = "drive"; else if (/骑/.test(t)) r.mode = "bike"; else if (/地铁|公交/.test(t)) r.mode = "transit";
-    m = t.match(/(\d{1,2})\s*[点:：]/);
-    if (m) { let h = +m[1]; if (/下午|晚上|晚|傍晚/.test(t) && h < 12) h += 12; r.hour = clamp(h, 0, 23); }
-    else if (/早茶|早上|上午/.test(t)) r.hour = 10; else if (/中午|午饭/.test(t)) r.hour = 12; else if (/下午/.test(t)) r.hour = 15; else if (/晚上|晚饭|夜宵/.test(t)) r.hour = /夜宵/.test(t) ? 22 : 19;
-    m = t.match(/周[一二三四五六日天]|今天|明天|周末/);
-    if (m) r.day = m[0] === "周天" ? "周日" : m[0] === "周末" ? "周六" : m[0];
-    return r;
-  }
+  const parseNL = (t) => A.parseNL(t, state.req, D.CATEGORIES);
   function renderChips(changed = []) {
     const r = state.req;
     const opt = (arr, v) => arr.map((x) => `<option ${x == v ? "selected" : ""} value="${x}">${x}</option>`).join("");
     const chip = (k, label, icon, inner, wide) => `<div class="chip ${wide ? "wide" : ""} ${changed.includes(k) || (k === "day" && changed.includes("hour")) ? "flash" : ""}"><label>${ICON(icon)}${label}</label>${inner}</div>`;
     $("#chips").innerHTML =
       chip("people", "人数", "users", `<select data-k="people">${[2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === r.people ? "selected" : ""} value="${n}">${n} 人</option>`).join("")}</select>`) +
-      chip("cat", "品类", "food", `<select data-k="cat">${Object.keys(D.CATEGORIES).map((c) => `<option ${c === r.cat ? "selected" : ""} value="${c}">${D.CATEGORIES[c].icon} ${c}</option>`).join("")}</select>`) +
+      chip("cat", "品类", "food", `<img class="chip-cat" src="${catImg(r.cat)}" alt="">` + `<select data-k="cat">${Object.keys(D.CATEGORIES).map((c) => `<option ${c === r.cat ? "selected" : ""} value="${c}">${D.CATEGORIES[c].icon} ${c}</option>`).join("")}</select>`) +
       chip("budget", "人均 ¥", "wallet", `<input data-k="budget" type="number" min="0" step="10" value="${r.budget}">`) +
       chip("mode", "出行", "train", `<select data-k="mode">${Object.entries(MODES).map(([k, v]) => `<option ${k === r.mode ? "selected" : ""} value="${k}">${v}</option>`).join("")}</select>`) +
       chip("day", "时间", "cal", `<div class="two"><select data-k="day">${opt(DAYS, r.day)}</select><select data-k="hour">${Array.from({ length: 24 }, (_, h) => `<option ${h === r.hour ? "selected" : ""} value="${h}">${String(h).padStart(2, "0")}:00</option>`).join("")}</select></div>`, true);
     $$("#chips [data-k]").forEach((el) => el.addEventListener("change", () => {
       const k = el.dataset.k; state.req[k] = ["people", "budget", "hour"].includes(k) ? +el.value : el.value;
       if (k === "people") syncMembers();
+      if (k === "cat") renderChips();
       invalidate(); drawMap();
     }));
   }
@@ -114,7 +79,7 @@
     }, immediate ? 0 : 420);
   }
   function renderPresets() {
-    $("#presets").innerHTML = PRESETS.map((p) => `<button class="preset ${p.s === $("#nl").value ? "on" : ""}" data-s="${p.s}">${p.t}</button>`).join("");
+    $("#presets").innerHTML = PRESETS.map((p) => `<button class="preset ${p.s === $("#nl").value ? "on" : ""}" data-s="${p.s}"><img src="${catImg(p.c)}" alt="">${p.t}</button>`).join("");
     $$(".preset").forEach((b) => b.addEventListener("click", () => { $("#nl").value = b.dataset.s; onNLInput(true); }));
   }
 
@@ -135,7 +100,7 @@
         ? `<input data-i="${i}" data-f="addr" value="${esc(m.addr || "")}" placeholder="输入出发地址">`
         : `<select data-i="${i}" data-f="place">${known ? "" : `<option selected>${esc(m.place)}</option>`}${D.PLACES.map((p) => `<option ${p.name === m.place ? "selected" : ""}>${p.name}</option>`).join("")}</select>`;
       return `<div class="member ${i === state.active ? "active" : ""}" data-row="${i}" style="${i === state.justAdded ? "" : "animation:none"}">
-        <div class="av" style="background:${COLORS[i % COLORS.length]};color:${COLORS[i % COLORS.length]}"><span style="color:#fff">${esc(m.name.slice(0, 1))}</span></div>
+        <div class="av" style="--c:${COLORS[i % COLORS.length]}"><img src="${avatar(i)}" alt=""></div>
         <input class="nm" data-i="${i}" data-f="name" value="${esc(m.name)}" maxlength="8" aria-label="成员名字">
         <div class="loc">${ICON("pin")}${loc}</div>
         <button class="del" data-del="${i}" title="移除" aria-label="移除 ${esc(m.name)}">${ICON("x", "width:15px;height:15px")}</button></div>`;
@@ -169,72 +134,40 @@
     drawMap(); updateStepper();
   }
 
-  // ---------- 3. 公平聚点算法 ----------
-  // 代价 = 0.45×最远者时间 + 0.30×平均时间 + 0.25×时间标准差 + 0.8×排队分钟 + 预算偏离惩罚 − 评分加成
-  function scoreVenue(v, times, req) {
-    const s = stats(times), crowd = crowdAt(v, req.hour, req.day), q = queueMin(crowd);
-    const budgetPen = req.budget && v.price ? Math.max(0, Math.abs(v.price - req.budget) / req.budget - 0.25) * 30 : 0;
-    const rate = v.rating ? (v.rating - 4.3) * 6 : 0;
-    return { v, times, ...s, crowd, queue: q, cost: 0.45 * s.max + 0.3 * s.avg + 0.25 * s.std + 0.8 * q + budgetPen - rate };
-  }
-  function pickTop(scored) {
-    scored.sort((a, b) => a.cost - b.cost);
-    const top = [], areas = new Set();
-    for (const s of scored) { if (areas.has(s.v.area)) continue; top.push(s); areas.add(s.v.area); if (top.length === 3) break; }
-    return top;
-  }
+  // ---------- 3. 公平聚点算法（见 algo.js） ----------
+  const weights = () => A.weightsFor(state.pref);
+  const modeKind = (m) => (m === "drive" ? "drive" : m === "bike" ? "bike" : "transit");
   function solveDemo() {
-    const req = state.req, ms = state.members, cands = D.VENUES.filter((v) => v.cat === req.cat);
-    const scored = cands.map((v) => scoreVenue(v, ms.map((m) => estMinutes(m, v, req.mode, req.hour)), req));
-    const top = pickTop(scored.slice());
-    const host = ms[0], baseV = cands.slice().sort((a, b) => km(host, a) - km(host, b))[0];
-    return { top, base: scored.find((s) => s.v === baseV), cands };
+    const R = A.solve(D, state.members, state.req, weights()), req = state.req, c = A.centroid(state.members);
+    // 示例模式不联网，但记下实时模式会发出的同一批调用，方便对照
+    AM.simulate("around", { keywords: req.cat, location: `${c.lng.toFixed(5)},${c.lat.toFixed(5)}`, radius: 5000, city: "深圳" }, R.cands.length);
+    AM.simulate(modeKind(req.mode), { origin: `${state.members.length} 个成员出发地`, destination: `${R.cands.length} 个候选场所`, time: `${req.day} ${req.hour}:00` }, state.members.length * R.cands.length);
+    return R;
+  }
+  // 换偏好时不用重新请求路线：用已有的通勤时间重新打分
+  function rescore() {
+    const R = state.results; if (!R) return;
+    R.scored = R.scored.map((s) => A.scoreVenue(s.v, s.times, state.req, D.CATEGORIES, weights()));
+    R.top = A.pickTop(R.scored);
+    const same = (x) => R.scored.find((s) => s.v === x.v) || x;
+    R.base = same(R.base); R.center = same(R.center); state.sel = 0;
   }
 
-  // ---------- 高德实时模式 ----------
-  let AMapReady = null, amap = null;
-  function loadAMap() {
-    if (AMapReady) return AMapReady;
-    const { key, sec } = state.cfg;
-    if (!key) return Promise.reject(new Error("请先填写高德 Key"));
-    window._AMapSecurityConfig = { securityJsCode: sec || "" };
-    AMapReady = new Promise((res, rej) => {
-      const s = document.createElement("script");
-      s.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.Geocoder,AMap.PlaceSearch,AMap.Transfer,AMap.Driving,AMap.Riding`;
-      s.onload = () => (window.AMap ? res(window.AMap) : rej(new Error("高德 JS API 加载失败")));
-      s.onerror = () => { AMapReady = null; rej(new Error("高德 JS API 加载失败，请检查网络和 Key")); };
-      document.head.appendChild(s);
-    });
-    return AMapReady;
-  }
+  // ---------- 高德实时模式（接口封装与调用日志见 amap.js） ----------
+  let amap = null;
   const city = () => state.cfg.city || "深圳";
-  const geocode = (addr) => new Promise((res) => new AMap.Geocoder({ city: city() }).getLocation(addr, (st, r) => {
-    if (st === "complete" && r.geocodes && r.geocodes.length) { const l = r.geocodes[0].location; res({ lng: l.lng, lat: l.lat }); } else res(null);
-  }));
-  const nearby = (kw, c, radius) => new Promise((res) => new AMap.PlaceSearch({ pageSize: 20, city: city(), citylimit: true, extensions: "all" })
-    .searchNearBy(kw, [c.lng, c.lat], radius, (st, r) => res(st === "complete" && r.poiList ? r.poiList.pois : [])));
-  function routeMinutes(a, b, mode) {
-    return new Promise((res) => {
-      const from = [a.lng, a.lat], to = [b.lng, b.lat], done = (sec) => res(sec ? Math.round(sec / 60) : null);
-      try {
-        if (mode === "drive") new AMap.Driving({ policy: 0 }).search(from, to, (st, r) => done(st === "complete" && r.routes[0] && r.routes[0].time));
-        else if (mode === "bike") new AMap.Riding({}).search(from, to, (st, r) => done(st === "complete" && r.routes[0] && r.routes[0].time));
-        else new AMap.Transfer({ city: city(), policy: 0 }).search(from, to, (st, r) => done(st === "complete" && r.plans && r.plans[0] && r.plans[0].time));
-      } catch (e) { res(null); }
-    });
-  }
   async function solveLive(progress) {
-    await loadAMap();
+    await AM.load(state.cfg);
     const req = state.req, ms = state.members;
     for (const m of ms) {
-      if (!m.geo) { progress(`定位 ${m.name}：${m.addr}`); m.geo = await geocode(m.addr || m.place); }
+      if (!m.geo) { progress(`定位 ${m.name}：${m.addr}`); m.geo = await AM.geocode(m.addr || m.place); }
       if (!m.geo) throw new Error(`没找到“${m.addr}”，换个更具体的地址试试`);
       m.lng = m.geo.lng; m.lat = m.geo.lat;
     }
-    const c = { lng: ms.reduce((s, m) => s + m.lng, 0) / ms.length, lat: ms.reduce((s, m) => s + m.lat, 0) / ms.length };
+    const c = A.centroid(ms);
     progress(`在大家中间搜索「${req.cat}」`);
-    let pois = await nearby(req.cat, c, 5000);
-    if (pois.length < 3) pois = pois.concat(await nearby(req.cat, c, 15000));
+    let pois = await AM.nearby(req.cat, c, 5000);
+    if (pois.length < 3) pois = pois.concat(await AM.nearby(req.cat, c, 15000));
     const cands = pois.slice(0, 8).map((p, i) => ({
       id: p.id || "p" + i, name: p.name, cat: req.cat, area: p.business_area || p.adname || p.address || p.name,
       lng: p.location.lng, lat: p.location.lat,
@@ -244,11 +177,11 @@
     const scored = [];
     for (const v of cands) {
       const times = [];
-      for (const m of ms) { progress(`规划路线：${m.name} → ${v.name}`); const t = await routeMinutes(m, v, req.mode); times.push(t ?? estMinutes(m, v, req.mode, req.hour)); await sleep(120); }
-      scored.push(scoreVenue(v, times, req));
+      for (const m of ms) { progress(`规划路线：${m.name} → ${v.name}`); const t = await AM.route(m, v, req.mode); times.push(t ?? estMinutes(m, v, req.mode, req.hour)); await sleep(120); }
+      scored.push(A.scoreVenue(v, times, req, D.CATEGORIES, weights()));
     }
-    const top = pickTop(scored.slice()), host = ms[0];
-    return { top, base: scored.slice().sort((a, b) => km(host, a.v) - km(host, b.v))[0], cands };
+    const near = (p) => scored.slice().sort((a, b) => km(p, a.v) - km(p, b.v))[0];
+    return { top: A.pickTop(scored), base: near(ms[0]), center: near(c), cands, scored };
   }
 
   // ---------- 地图（示例模式：SVG 风格化地图） ----------
@@ -269,6 +202,7 @@
       <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4dcf8"/><stop offset="1" stop-color="#9cc3f0"/></linearGradient>
       <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#dde4f0"/></pattern>
       <linearGradient id="destG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563ff"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+      <clipPath id="avc"><circle r="13"/></clipPath>
       <filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f1b33" flood-opacity=".25"/></filter>
     </defs>
     <rect width="${W}" height="${H}" fill="#f6f8fc"/><rect width="${W}" height="${H}" fill="url(#dots)"/>
@@ -294,12 +228,12 @@
         const [x, y] = proj(t.v);
         h += `<g class="dest" transform="translate(${x},${y})" data-pick="${i}" style="cursor:pointer"><rect x="-10" y="-10" width="20" height="20" rx="5" transform="rotate(45)" fill="#fff" stroke="#7aa2ff" stroke-width="2.5" filter="url(#sh)"/><text y="4.5" text-anchor="middle" fill="#2563ff" font-size="12" font-weight="800">${i + 1}</text></g>`;
       });
-      const [x, y] = dp, label = s.v.name, lw = label.length * 13 + 28;
+      const [x, y] = dp, label = s.v.name, lw = label.length * 13 + 52;
       top = `<g transform="translate(${x},${y})">
         ${reduceMotion ? "" : `<circle r="14" fill="none" stroke="#06b6d4" stroke-width="2"><animate attributeName="r" from="14" to="46" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" from=".7" to="0" dur="2s" repeatCount="indefinite"/></circle>
         <circle r="14" fill="none" stroke="#2563ff" stroke-width="2"><animate attributeName="r" from="14" to="46" dur="2s" begin="1s" repeatCount="indefinite"/><animate attributeName="opacity" from=".6" to="0" dur="2s" begin="1s" repeatCount="indefinite"/></circle>`}
         <g class="dest"><rect x="-15" y="-15" width="30" height="30" rx="8" transform="rotate(45)" fill="url(#destG)" stroke="#fff" stroke-width="3" filter="url(#sh)"/><text y="5" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">${state.sel + 1}</text></g>
-        <g class="dest" style="animation-delay:.25s"><rect x="${-lw / 2}" y="-58" width="${lw}" height="30" rx="15" fill="#0f1b33" filter="url(#sh)"/><path d="M-6,-29 L0,-22 L6,-29z" fill="#0f1b33"/><text y="-38" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">${esc(label)}</text></g>
+        <g class="dest" style="animation-delay:.25s"><rect x="${-lw / 2}" y="-58" width="${lw}" height="30" rx="15" fill="#0f1b33" filter="url(#sh)"/><path d="M-6,-29 L0,-22 L6,-29z" fill="#0f1b33"/><image href="${catImg(s.v.cat)}" x="${-lw / 2 + 5}" y="-56" width="26" height="26"/><text x="13" y="-38" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">${esc(label)}</text></g>
       </g>`;
     }
     state.members.forEach((m, i) => {
@@ -307,10 +241,9 @@
       const lab = `${m.name} · ${m.place}`, lw = lab.length * 11.5 + 16;
       h += `<g class="m-member" style="animation-delay:${i * 80}ms" data-member="${i}">
         ${act ? `<circle cx="${x}" cy="${y}" r="20" fill="${c}" opacity=".18"/>` : ""}
-        <circle cx="${x}" cy="${y}" r="14" fill="${c}" stroke="#fff" stroke-width="3" filter="url(#sh)"/>
-        <text x="${x}" y="${y + 4.8}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">${esc(m.name.slice(0, 1))}</text>
-        <rect x="${x - lw / 2}" y="${y + 19}" width="${lw}" height="20" rx="10" fill="#fff" opacity=".92" filter="url(#sh)"/>
-        <text x="${x}" y="${y + 33}" text-anchor="middle" font-size="11.5" fill="#334155" font-weight="600">${esc(lab)}</text></g>`;
+        <g transform="translate(${x},${y})"><circle r="16.5" fill="${c}" stroke="#fff" stroke-width="2.5" filter="url(#sh)"/><circle r="13" fill="#eef3ff"/><image href="${avatar(i)}" x="-13" y="-13" width="26" height="26" clip-path="url(#avc)"/></g>
+        <rect x="${x - lw / 2}" y="${y + 21}" width="${lw}" height="20" rx="10" fill="#fff" opacity=".92" filter="url(#sh)"/>
+        <text x="${x}" y="${y + 35}" text-anchor="middle" font-size="11.5" fill="#334155" font-weight="600">${esc(lab)}</text></g>`;
     });
     svg.innerHTML = h + top;
     svg.classList.toggle("intro", firstDraw); firstDraw = false;
@@ -331,7 +264,7 @@
     if (!amap) amap = new AMap.Map("amap", { zoom: 11, center: [114.0, 22.56], mapStyle: "amap://styles/whitesmoke" });
     amap.clearMap();
     const ov = [];
-    state.members.forEach((m, i) => { if (m.lng) ov.push(new AMap.Marker({ position: [m.lng, m.lat], content: `<div style="background:${COLORS[i % COLORS.length]};color:#fff;border:3px solid #fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-weight:800;box-shadow:0 4px 10px #0f1b3340">${esc(m.name.slice(0, 1))}</div>`, offset: new AMap.Pixel(-15, -15) })); });
+    state.members.forEach((m, i) => { if (m.lng) ov.push(new AMap.Marker({ position: [m.lng, m.lat], content: `<div style="background:#eef3ff url(${avatar(i)}) center/cover;border:3px solid ${COLORS[i % COLORS.length]};outline:2px solid #fff;border-radius:50%;width:34px;height:34px;box-shadow:0 4px 10px #0f1b3340"></div>`, offset: new AMap.Pixel(-17, -17) })); });
     const R = state.results;
     if (R) {
       const s = R.top[state.sel];
@@ -356,22 +289,22 @@
   function renderResults(quiet) {
     const R = state.results, req = state.req;
     $("#resultCard").hidden = false; $("#emptyCard").hidden = true;
-    $("#resultHint").textContent = `${req.day} ${String(req.hour).padStart(2, "0")}:00 · ${D.CATEGORIES[req.cat].icon} ${req.cat} · ${MODES[req.mode]} · 从 ${R.cands.length} 个候选里挑出`;
+    $("#resultHint").textContent = `${req.day} ${String(req.hour).padStart(2, "0")}:00 · ${req.cat} · ${MODES[req.mode]} · 从 ${R.cands.length} 个候选里挑出`;
     const maxT = Math.max(...R.top.flatMap((t) => t.times), 1);
     const C = 2 * Math.PI * 26;
     $("#results").innerHTML = R.top.map((t, i) => {
       const hours = Array.from({ length: 9 }, (_, k) => clamp(req.hour - 4 + k, 0, 23));
       const [lvl, cls] = crowdLvl(t.crowd), far = state.members[t.times.indexOf(t.max)].name;
-      const why = [`最远的${far}也只要 ${t.max} 分钟`, `大家通勤都在 ${t.min}–${t.max} 分钟之间`, t.queue ? `到店预计排队 ${t.queue} 分钟，建议提前取号` : `那个时段基本不用排队`];
+      const why = [`最远的${esc(far)}也只要 ${t.max} 分钟`, `大家通勤都在 ${t.min}–${t.max} 分钟之间`, t.queue ? `到店预计排队 ${t.queue} 分钟，建议提前取号` : `那个时段基本不用排队`];
       return `<article class="res ${i === state.sel ? "sel" : ""}" data-sel="${i}" style="${quiet ? "animation:none" : ""}" tabindex="0">
         <div class="hd">
           <div style="min-width:0"><span class="tag ${i === 0 ? "best" : ""}">${i === 0 ? ICON("spark", "width:12px;height:12px") + " 最公平" : "备选 " + (i + 1)}</span>
-            <h3>${D.CATEGORIES[t.v.cat].icon} ${esc(t.v.name)}</h3>
+            <h3><img class="ci" src="${catImg(t.v.cat)}" alt="">${esc(t.v.name)}</h3>
             <div class="meta"><span>${esc(t.v.area)}</span>${t.v.price ? `<span>¥${t.v.price}/人</span>` : ""}${t.v.rating ? `<span class="star">★ ${t.v.rating}</span>` : ""}</div></div>
           <div class="ring"><svg viewBox="0 0 62 62"><circle class="bgc" cx="31" cy="31" r="26"/><circle class="fg" cx="31" cy="31" r="26" stroke-dasharray="${C}" stroke-dashoffset="${quiet ? C * (1 - t.fair / 100) : C}" data-off="${C * (1 - t.fair / 100)}"/></svg>
             <div class="val"><div><b data-count="${t.fair}">${quiet ? t.fair : 0}</b><small>公平指数</small></div></div></div>
         </div>
-        <div class="bars">${t.times.map((m, j) => `<div class="bar ${m === t.max ? "max" : ""}"><span class="d" style="background:${COLORS[j % COLORS.length]}">${esc(state.members[j].name.slice(0, 1))}</span><span class="n">${esc(state.members[j].name)}</span><span class="t"><i data-w="${(m / maxT) * 100}" style="background:${COLORS[j % COLORS.length]};${quiet ? `width:${(m / maxT) * 100}%` : ""}"></i></span><b>${m} 分</b></div>`).join("")}</div>
+        <div class="bars">${t.times.map((m, j) => `<div class="bar ${m === t.max ? "max" : ""}"><span class="d" style="--c:${COLORS[j % COLORS.length]}"><img src="${avatar(j)}" alt=""></span><span class="n">${esc(state.members[j].name)}</span><span class="t"><i data-w="${(m / maxT) * 100}" style="background:${COLORS[j % COLORS.length]};${quiet ? `width:${(m / maxT) * 100}%` : ""}"></i></span><b>${m} 分</b></div>`).join("")}</div>
         <div>
           <div class="crowd-box">
             <div class="crowd-top"><span>${ICON("flame", "width:13px;height:13px;vertical-align:-2px")} 到店热度</span><span><b>${String(req.hour).padStart(2, "0")}:00</b> <span class="lvl ${cls}">${lvl}</span></span></div>
@@ -393,16 +326,18 @@
   }
   function renderKpis(quiet) {
     const R = state.results, b = R.base, t = R.top[state.sel];
-    const savedMax = b.max - t.max, savedSum = b.sum - t.sum;
-    state.cmp = { savedMax, savedSum };
+    const savedMax = b.max - t.max, savedSum = b.sum - t.sum, co2 = A.carbon(state.members, t, b, state.req.mode);
+    const co2v = state.req.mode === "drive" ? co2.vsBase : co2.vsDrive;
+    state.cmp = { savedMax, savedSum, co2: co2v };
     const sign = (v) => (v > 0 ? "−" : v < 0 ? "+" : "");
     const kpi = (cls, icon, bg, fg, val, label) => `<div class="kpi ${cls}" style="${quiet ? "animation:none" : ""}"><div class="k-ic" style="background:${bg};color:${fg}">${ICON(icon, "width:16px;height:16px")}</div><b>${val}</b><span>${label}</span></div>`;
     $("#kpis").innerHTML =
       kpi("hero", "target", "", "", `<span data-c="${Math.abs(savedMax)}" data-p="${sign(savedMax)}">0</span><small>分钟</small>`, "最远的人少跑（对比约在发起人附近）") +
       kpi(savedSum > 0 ? "g" : "", "route", "#e7fbf6", "#10b981", `<span data-c="${Math.abs(savedSum)}" data-p="${sign(savedSum)}">0</span><small>分钟</small>`, "全员通勤总时长") +
       kpi(t.fair > b.fair ? "g" : "", "scale", "#eef3ff", "#2563ff", `${b.fair} → <span data-c="${t.fair}" data-p="">0</span>`, "公平指数") +
-      kpi("", "clock", "#fff1ea", "#ff7a45", `<span data-c="${t.queue}" data-p="">0</span><small>分钟</small>`, "到店预计排队");
-    $$("#kpis [data-c]").forEach((el) => countUp(el, +el.dataset.c, { dur: quiet ? 1 : 1000, fmt: (v) => el.dataset.p + Math.round(v) }));
+      kpi(co2v > 0 ? "g" : "", "leaf", "#ecfdf3", "#16a34a", `<span data-c="${Math.abs(co2v)}" data-p="${co2v < 0 ? "+" : ""}" data-d="1">0</span><small>kg CO₂</small>`, state.req.mode === "drive" ? "比约在发起人附近少排（估算）" : `比大家都开车少排（估算）`);
+    $$("#kpis [data-c]").forEach((el) => countUp(el, +el.dataset.c, { dur: quiet ? 1 : 1000, fmt: (v) => el.dataset.p + (el.dataset.d ? v.toFixed(1) : Math.round(v)) }));
+    $("#prefW").textContent = (({ max, avg, std }) => `权重：最远 ${max} · 平均 ${avg} · 差异 ${std}`)(weights());
   }
 
   // ---------- 计算 ----------
@@ -419,7 +354,7 @@
         for (const s of [`规划 ${state.members.length} 个人的路线…`, `评估 ${n} 个候选场所…`, `叠加 ${state.req.hour}:00 前后的到店热度…`, "计算每个地方的公平指数…"]) { stepEl.textContent = s; await sleep(reduceMotion ? 0 : 360); }
         state.results = solveDemo();
       }
-      state.sel = 0; loader.classList.remove("on");
+      state.sel = 0; loader.classList.remove("on"); $$("[data-fb]").forEach((x) => x.classList.remove("on"));
       renderResults(); drawMap(); updateStepper();
       $("#ctaTitle").textContent = "重新计算聚点"; $("#ctaSub").textContent = "改了需求或出发地后再算一次";
       setTimeout(() => $("#resultCard").scrollIntoView({ behavior: "smooth", block: "start" }), window.innerWidth <= 980 ? 900 : 350);
@@ -435,20 +370,30 @@
     const fallback = () => { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast(ok); };
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(ok)).catch(fallback);
   }
+  // 分享卡用到的生图素材。file:// 打开时浏览器会把画布标记为“被污染”，无法导出，所以只在 http(s) 下使用
+  const canImg = location.protocol !== "file:";
+  const pre = (src) => { const im = new Image(); im.src = src; return im; };
+  const IMG = canImg ? { bg: pre("assets/share_bg.jpg"), logo: pre("assets/logo.webp"), av: AVATARS.map(pre) } : {};
+  const okImg = (im) => im && im.complete && im.naturalWidth > 0;
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function drawCard() {
     const cv = $("#shareCanvas"), c = cv.getContext("2d"), t = state.results.top[state.sel], req = state.req, W2 = cv.width, H2 = cv.height;
     const F = '"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif';
-    let g = c.createLinearGradient(0, 0, W2, H2); g.addColorStop(0, "#0f1b33"); g.addColorStop(0.6, "#1e3a8a"); g.addColorStop(1, "#0e7490");
-    c.fillStyle = g; c.fillRect(0, 0, W2, H2);
-    [[640, 90, 160, 0.07], [80, 1000, 220, 0.06], [700, 760, 90, 0.05]].forEach(([x, y, r, a]) => { c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
-    c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 3; c.setLineDash([10, 12]);
-    c.beginPath(); c.moveTo(-20, 200); c.quadraticCurveTo(300, 40, 760, 150); c.stroke(); c.setLineDash([]);
-    g = c.createLinearGradient(50, 50, 110, 110); g.addColorStop(0, "#2563ff"); g.addColorStop(1, "#06b6d4");
-    rr(c, 50, 52, 60, 60, 18); c.fillStyle = g; c.fill();
-    c.fillStyle = "#fff"; c.beginPath(); c.arc(80, 83, 10, 0, 7); c.fill();
-    [[64, 66], [96, 68], [68, 100]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 5, 0, 7); c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1; });
-    c.font = `800 40px ${F}`; c.fillText("聚点", 128, 96);
+    const photo = okImg(IMG.bg);
+    let g;
+    if (photo) c.drawImage(IMG.bg, 0, 0, W2, H2);
+    else {
+      g = c.createLinearGradient(0, 0, W2, H2); g.addColorStop(0, "#0f1b33"); g.addColorStop(0.6, "#1e3a8a"); g.addColorStop(1, "#0e7490");
+      c.fillStyle = g; c.fillRect(0, 0, W2, H2);
+      [[640, 90, 160, 0.07], [80, 1000, 220, 0.06], [700, 760, 90, 0.05]].forEach(([x, y, r, a]) => { c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+    }
+    if (okImg(IMG.logo)) c.drawImage(IMG.logo, 52, 44, 58, 66);
+    else {
+      g = c.createLinearGradient(50, 50, 110, 110); g.addColorStop(0, "#2563ff"); g.addColorStop(1, "#06b6d4");
+      rr(c, 50, 52, 60, 60, 18); c.fillStyle = g; c.fill();
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(80, 83, 10, 0, 7); c.fill();
+    }
+    c.fillStyle = "#fff"; c.font = `800 40px ${F}`; c.fillText("聚点", 128, 96);
     c.font = `400 22px ${F}`; c.fillStyle = "rgba(255,255,255,.7)"; c.fillText("让每个人都不远", 220, 94);
     const X = 40, Y = 150, CW = W2 - 80, CH = 790;
     c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 40; c.shadowOffsetY = 18; rr(c, X, Y, CW, CH, 32); c.fillStyle = "#fff"; c.fill(); c.restore();
@@ -475,8 +420,10 @@
     const maxT = Math.max(...t.times), rowH = Math.min(58, (Y + CH - 190 - hy) / t.times.length);
     t.times.forEach((m, j) => {
       const y = hy + 56 + j * rowH, col = COLORS[j % COLORS.length];
-      c.fillStyle = col; c.beginPath(); c.arc(100, y, 20, 0, 7); c.fill();
-      c.fillStyle = "#fff"; c.font = `800 19px ${F}`; c.textAlign = "center"; c.fillText(state.members[j].name.slice(0, 1), 100, y + 7); c.textAlign = "left";
+      c.fillStyle = col; c.beginPath(); c.arc(100, y, 21, 0, 7); c.fill();
+      const av = IMG.av && IMG.av[j % IMG.av.length];
+      if (okImg(av)) { c.save(); c.beginPath(); c.arc(100, y, 18, 0, 7); c.fillStyle = "#eef3ff"; c.fill(); c.clip(); c.drawImage(av, 82, y - 18, 36, 36); c.restore(); }
+      else { c.fillStyle = "#fff"; c.font = `800 19px ${F}`; c.textAlign = "center"; c.fillText(state.members[j].name.slice(0, 1), 100, y + 7); c.textAlign = "left"; }
       c.fillStyle = "#334155"; c.font = `500 20px ${F}`; c.fillText(state.members[j].name.slice(0, 5), 132, y + 7);
       rr(c, 232, y - 8, 340, 16, 8); c.fillStyle = "#f0f3fa"; c.fill();
       rr(c, 232, y - 8, Math.max(16, (340 * m) / maxT), 16, 8); c.fillStyle = col; c.fill();
@@ -487,9 +434,9 @@
     c.fillStyle = "#64748b"; c.font = `500 20px ${F}`; c.fillText("打开「聚点」输入邀请码，加上你的出发地", 80, by + 44);
     rr(c, 80, by + 62, 300, 52, 14); g = c.createLinearGradient(80, 0, 380, 0); g.addColorStop(0, "#eef3ff"); g.addColorStop(1, "#e6fbf8"); c.fillStyle = g; c.fill();
     c.fillStyle = "#2563ff"; c.font = `800 30px ${F}`; c.fillText(inviteCode(), 100, by + 99);
-    c.fillStyle = "rgba(255,255,255,.85)"; c.font = `600 24px ${F}`; c.textAlign = "center";
+    c.fillStyle = photo ? "#0f1b33" : "rgba(255,255,255,.85)"; c.font = `700 24px ${F}`; c.textAlign = "center";
     c.fillText("一句话约人，谁都不远", W2 / 2, 1010);
-    c.fillStyle = "rgba(255,255,255,.55)"; c.font = `400 18px ${F}`;
+    c.fillStyle = photo ? "rgba(15,27,51,.6)" : "rgba(255,255,255,.55)"; c.font = `500 18px ${F}`;
     c.fillText(state.live ? "基于高德实时 POI 与路线规划计算" : "示例数据演示 · 接入高德 Key 后实时计算", W2 / 2, 1048); c.textAlign = "left";
   }
   function shareMsg() {
@@ -513,9 +460,9 @@
     const m = location.hash.match(/#join=(.+)$/);
     if (!m) return false;
     try {
-      const o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-      state.req = { ...state.req, ...o.r }; state.members = o.m;
-      $("#joinHost").textContent = o.h; $("#joinbar").hidden = false;
+      const o = A.sanitizeShared(JSON.parse(decodeURIComponent(escape(atob(m[1])))), D);
+      state.req = o.req; state.members = o.members;
+      $("#joinHost").textContent = o.host; $("#joinbar").hidden = false;
       return true;
     } catch (e) { return false; }
   }
@@ -535,10 +482,75 @@
     $("#mapHint").hidden = on;
     state.members.forEach((m) => (m.geo = null));
     renderMembers(); updateStepper();
-    if (on) { try { await loadAMap(); drawMap(); } catch (e) { toast(e.message, "x"); setLive(false); } }
+    if (on) { try { await AM.load(state.cfg); drawMap(); } catch (e) { toast(e.message, "x"); setLive(false); } }
     else drawMap();
   }
   function openSettings() { $("#amapKey").value = state.cfg.key || ""; $("#amapSec").value = state.cfg.sec || ""; $("#amapCity").value = city(); openModal("settingsModal"); }
+
+  // ---------- 偏好滑杆：公平 ⟷ 总时间 ----------
+  $("#pref").addEventListener("input", (e) => {
+    state.pref = +e.target.value;
+    if (!state.results) { $("#prefW").textContent = (({ max, avg, std }) => `权重：最远 ${max} · 平均 ${avg} · 差异 ${std}`)(weights()); return; }
+    rescore(); renderResults(true); drawMap();
+  });
+
+  // ---------- 用户反馈（存在本地，可在实验室导出） ----------
+  const fbList = () => JSON.parse(localStorage.getItem("jd_fb") || "[]");
+  $$("[data-fb]").forEach((b) => b.addEventListener("click", () => {
+    const t = state.results && state.results.top[state.sel]; if (!t) return;
+    const list = fbList();
+    list.push({ time: new Date().toISOString(), verdict: b.dataset.fb, cat: state.req.cat, people: state.members.length, mode: state.req.mode, fair: t.fair, max: t.max, savedMax: state.cmp.savedMax, pref: state.pref, live: state.live });
+    localStorage.setItem("jd_fb", JSON.stringify(list.slice(-200)));
+    $$("[data-fb]").forEach((x) => x.classList.toggle("on", x === b));
+    toast(b.dataset.fb === "up" ? "谢谢！这条反馈会用来调算法权重" : "收到，换个偏好或候选再试试？", b.dataset.fb === "up" ? "check" : "scale");
+  }));
+
+  // ---------- 实验室：基准实验 / 调用日志 / 用户反馈 ----------
+  let benchCache = null;
+  const bench = () => benchCache || (benchCache = A.benchmark(D, 300, 7));
+  function renderBench() {
+    const b = bench(), rows = [["host", "约在发起人附近", "#94a3b8"], ["center", "约在几何中心最近的店", "#7aa2ff"], ["ours", "聚点算法", "url(#ringGrad)"]];
+    const metric = (key, label, unit, better) => {
+      const mx = Math.max(...rows.map(([k]) => b[k][key]), 1);
+      return `<div class="bm"><div class="bm-h"><b>${label}</b><span>${better}</span></div>${rows.map(([k, n, c]) => `<div class="bm-r ${k}"><span>${n}</span><i><em style="width:${(b[k][key] / mx) * 100}%;${k === "ours" ? "" : `background:${c}`}"></em></i><b>${b[k][key]}${unit}</b></div>`).join("")}</div>`;
+    };
+    const cut = Math.round((1 - b.ours.max / b.host.max) * 100);
+    $("#labBench").innerHTML = `<div class="bm-sum"><div><b>−${cut}%</b><span>最远者通勤（对比发起人附近）</span></div><div><b>${b.host.fair} → ${b.ours.fair}</b><span>平均公平指数</span></div><div><b>${b.winRate}%</b><span>场景里最远者少跑 ≥10 分钟</span></div></div>
+      ${metric("max", "最远者通勤", " 分", "越短越好")}${metric("gap", "最快与最慢相差", " 分", "越小越好")}${metric("fair", "公平指数", "", "越高越好")}${metric("avg", "平均通勤", " 分", "越短越好")}${metric("queue", "到店排队", " 分", "越短越好")}
+      <p class="bm-note">实验设置：在示例数据上随机生成 ${b.ours.n} 组 3–6 人聚会（出发地、品类、出行方式、时段随机，固定随机种子 7），三种方法用同一套通勤估算比较。聚点在 ${b.notWorse}% 的场景里最远者通勤不长于“几何中心”方法；代价是平均通勤比几何中心多约 ${(b.ours.avg - b.center.avg).toFixed(1)} 分钟——这是有意把时间匀给最远的人。复现：<code>node tests/algo.test.js</code></p>`;
+  }
+  function renderLog() {
+    const L = AM.log.slice().reverse();
+    const live = L.filter((e) => e.live).length;
+    $("#labLogSum").textContent = `共 ${L.length} 条 · 实时调用 ${live} 条 · 示例模式记录 ${L.length - live} 条`;
+    $("#labLog").innerHTML = L.length ? L.slice(0, 120).map((e) => `<tr><td>${e.t}</td><td><b>${esc(e.api)}</b><small>${esc(e.rest)}</small></td><td><code>${esc(e.mcp)}</code></td><td class="pm">${esc(JSON.stringify(e.params))}</td><td class="${e.live ? (e.status === "成功" || e.status === "已唤起" ? "ok" : "bad") : "sim"}">${esc(e.status)}</td><td>${e.ms} ms</td><td>${e.n}</td></tr>`).join("")
+      : `<tr><td colspan="7" class="empty-log">还没有调用。点「找到最公平的聚点」后这里会列出每一次高德接口调用。</td></tr>`;
+  }
+  function renderFb() {
+    const L = fbList(), up = L.filter((x) => x.verdict === "up").length;
+    $("#labFb").innerHTML = L.length ? `<div class="bm-sum"><div><b>${L.length}</b><span>条反馈</span></div><div><b>${Math.round((up / L.length) * 100)}%</b><span>觉得靠谱</span></div><div><b>${Math.round(L.reduce((s, x) => s + (x.savedMax || 0), 0) / L.length)} 分</b><span>平均为最远者省下</span></div></div>`
+      + `<table class="tb"><tr><th>时间</th><th>评价</th><th>品类</th><th>人数</th><th>公平指数</th><th>偏好</th></tr>${L.slice().reverse().slice(0, 50).map((x) => `<tr><td>${esc(x.time.slice(5, 16).replace("T", " "))}</td><td>${x.verdict === "up" ? "👍 靠谱" : "👎 不太行"}</td><td>${esc(x.cat)}</td><td>${+x.people}</td><td>${+x.fair}</td><td>${+x.pref}</td></tr>`).join("")}</table>`
+      : `<p class="empty-log">还没有反馈。算出聚点后点结果下方的「👍 靠谱 / 👎 不太行」，反馈只保存在本机浏览器，可导出。</p>`;
+  }
+  function openLab(tab = "bench") {
+    $$(".lab-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    $$(".lab-pane").forEach((p) => (p.hidden = p.dataset.pane !== tab));
+    ({ bench: renderBench, log: renderLog, fb: renderFb })[tab]();
+    if (!$("#labModal").classList.contains("on")) openModal("labModal");
+  }
+  $$(".lab-tabs button").forEach((b) => b.addEventListener("click", () => openLab(b.dataset.tab)));
+  $$("[data-lab]").forEach((b) => b.addEventListener("click", () => openLab(b.dataset.lab)));
+  const download = (name, obj) => { const a = document.createElement("a"); a.download = name; a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  $("#exportLog").onclick = () => download("聚点_高德调用日志.json", AM.log);
+  $("#exportFb").onclick = () => download("聚点_用户反馈.json", fbList());
+  $("#exportBench").onclick = () => download("聚点_基准实验.json", bench());
+  AM.onLog(() => { if ($("#labModal").classList.contains("on") && !$('[data-pane="log"]').hidden) renderLog(); });
+  function renderHeroStats() {
+    const b = bench();
+    $("#hsMax").textContent = `−${Math.round((1 - b.ours.max / b.host.max) * 100)}%`;
+    $("#hsFair").textContent = `+${Math.round(b.ours.fair - b.host.fair)}`;
+    $("#hsN").textContent = b.ours.n;
+  }
 
   // ---------- 绑定 ----------
   $("#nl").addEventListener("input", () => onNLInput());
@@ -554,11 +566,15 @@
   $("#shareBtn").onclick = openShare;
   $("#openAmap").onclick = () => {
     const t = state.results && state.results.top[state.sel]; if (!t) return;
+    AM.record("uri", { position: `${t.v.lng},${t.v.lat}`, name: t.v.name }, "已唤起", 0, 1, state.live);
     window.open(`https://uri.amap.com/marker?position=${t.v.lng},${t.v.lat}&name=${encodeURIComponent(t.v.name)}&src=judian&coordinate=gaode&callnative=1`, "_blank", "noopener");
     if (!state.live) toast("示例场所为模拟数据，高德地图中显示的是该位置", "nav");
   };
   $("#copyMsg").onclick = () => copy($("#shareMsg").value, "文案已复制，粘贴到群聊就行");
-  $("#dlCard").onclick = () => { const a = document.createElement("a"); a.download = "聚点分享卡.png"; a.href = $("#shareCanvas").toDataURL("image/png"); a.click(); toast("分享卡已保存", "download"); };
+  $("#dlCard").onclick = () => {
+    try { const a = document.createElement("a"); a.download = "聚点分享卡.png"; a.href = $("#shareCanvas").toDataURL("image/png"); a.click(); toast("分享卡已保存", "download"); }
+    catch (e) { toast("浏览器不允许导出，请右键图片另存", "x"); }
+  };
   $("#joinBtn").onclick = () => {
     if (state.members.length >= 8) return toast("这个聚会已经满 8 人了", "users");
     const i = state.members.length; state.members.push({ ...newMember(i), name: "新朋友" });
@@ -572,7 +588,7 @@
   $("#openSettings").onclick = openSettings;
   $("#saveSettings").onclick = () => {
     state.cfg = { key: $("#amapKey").value.trim(), sec: $("#amapSec").value.trim(), city: $("#amapCity").value.trim() || "深圳" };
-    localStorage.setItem("jd_cfg", JSON.stringify(state.cfg)); AMapReady = null; closeModal("settingsModal");
+    localStorage.setItem("jd_cfg", JSON.stringify(state.cfg)); AM.reset(); closeModal("settingsModal");
     if (state.cfg.key) setLive(true);
   };
   $$("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
@@ -588,6 +604,6 @@
 
   // ---------- 启动 ----------
   if (!tryJoin()) { state.req = parseNL($("#nl").value); syncMembers(); } else renderMembers();
-  renderPresets(); renderChips(); renderFootprint(); drawMap(); updateStepper();
+  renderPresets(); renderChips(); renderFootprint(); drawMap(); updateStepper(); renderHeroStats();
   requestAnimationFrame(moveKnob);
 })();
