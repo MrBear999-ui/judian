@@ -11,6 +11,7 @@
 (function () {
   const log = [];
   const MAP = {
+    text: { api: "AMap.PlaceSearch.search", rest: "/v5/place/text", mcp: "maps_text_search" },
     geocode: { api: "AMap.Geocoder.getLocation", rest: "/v3/geocode/geo", mcp: "maps_geo" },
     around: { api: "AMap.PlaceSearch.searchNearBy", rest: "/v5/place/around", mcp: "maps_around_search" },
     transit: { api: "AMap.Transfer.search", rest: "/v5/direction/transit/integrated", mcp: "maps_direction_transit_integrated" },

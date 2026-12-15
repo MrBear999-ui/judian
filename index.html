@@ -8,7 +8,7 @@
 <script>if(localStorage.getItem("jd_motion")==="calm")document.documentElement.classList.add("calm")</script>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <!-- 图标 -->
@@ -18,6 +18,9 @@
   </defs>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.2 6-5.2s6 1.9 6 5.2"/><path d="M16 4.8a3.2 3.2 0 010 6.4"/><path d="M18 15.2c2 .7 3 2.3 3 4.8"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-7-6 16-2.5-6.5z"/><path d="M11.5 14.5L20 5"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 13.3l7.4 4.4M15.7 6.3L8.3 10.7"/></symbol>
@@ -51,6 +54,11 @@
     <div class="logo" aria-hidden="true"><img src="assets/logo.webp" alt=""></div>
     <div><h1>聚点</h1><p>一句话约人，算出对每个人都公平的见面点</p></div>
   </div>
+  <nav class="modetabs" role="tablist" aria-label="功能">
+    <span class="mk" id="modeKnob"></span>
+    <button class="on" data-mode="meet" role="tab"><svg class="i"><use href="#i-target"/></svg>聚会选点</button>
+    <button data-mode="buddy" role="tab"><svg class="i"><use href="#i-users"/></svg>找搭子<em>NEW</em></button>
+  </nav>
   <nav class="stepper" aria-label="进度">
     <div class="st" id="st1"><b>1</b>说需求</div><span class="sep"></span>
     <div class="st" id="st2"><b>2</b>定出发地</div><span class="sep"></span>
@@ -175,6 +183,85 @@
   </section>
 </main>
 
+<main class="layout" id="buddyMain" hidden>
+  <aside class="panel">
+    <section class="card">
+      <div class="step-head"><span class="num">1</span><div><h2>想去哪儿？</h2><p>选一个目的地，看看还有谁也要去</p></div></div>
+      <div class="dests" id="dests"></div>
+    </section>
+    <section class="card">
+      <div class="step-head"><span class="num">2</span><div><h2>你的出发信息</h2><p>只用来算顺路，别人只能看到你在哪一带</p></div></div>
+      <div class="bform">
+        <label class="bf"><span><svg class="i"><use href="#i-pin"/></svg>从哪出发</span><select id="bFrom"></select></label>
+        <label class="bf"><span><svg class="i"><use href="#i-clock"/></svg>几点到</span><input id="bTime" type="time" value="06:00"></label>
+        <div class="bf wide"><span><svg class="i"><use href="#i-train"/></svg>怎么去</span>
+          <div class="mini-seg" id="bMode"><button data-v="transit" class="on">地铁公交</button><button data-v="drive">打车/开车</button><button data-v="bike">骑行</button></div></div>
+        <div class="bf wide"><span><svg class="i"><use href="#i-spark"/></svg>我的标签 <small>（共同标签会加分）</small></span><div class="tagpick" id="bTags"></div></div>
+        <label class="bcheck"><input type="checkbox" id="bVerified"> 只看实名认证的人</label>
+      </div>
+    </section>
+    <section class="card safe-card">
+      <svg class="i"><use href="#i-shield"/></svg>
+      <div><b>安全出行约定</b><p>位置只模糊到 1 公里 · 首次见面约在地铁站等公共场所 · 群聊活动结束 24 小时后自动解散 · 可一键把行程发给家人</p></div>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="card bhero" id="bHero">
+      <div class="bhero-txt">
+        <span class="eyebrow">找搭子 · 顺路同行</span>
+        <h2 id="bTitle">一个人也能出发</h2>
+        <p id="bSub">高德知道大家要去哪、走哪条路。选好目的地，聚点帮你找到顺路的人，在途中的地铁站汇合，一起过去。</p>
+        <div class="hero-stats"><div><b id="bsN">0</b><span>人也要去</span></div><div><b id="bsHub">0</b><span>人能顺路汇合</span></div><div><b id="bsGrp">0</b><span>个局正在组</span></div></div>
+      </div>
+      <img class="bhero-img" src="assets/buddy_hero.webp" alt="">
+    </div>
+
+    <div class="card map-card" id="bMapWrap">
+      <svg id="bMap" viewBox="0 0 800 530" preserveAspectRatio="xMidYMid slice" role="img" aria-label="找搭子地图"></svg>
+      <div class="map-top"><span class="glass"><span class="live-dot"></span>示例数据 · 同去的人为模拟用户</span></div>
+      <div class="glass legend">
+        <span><i style="background:#2563ff"></i>我</span>
+        <span><i style="background:#ff7a45"></i>已选搭子</span>
+        <span><i style="background:#10b981;border-radius:3px;transform:rotate(45deg)"></i>汇合点</span>
+        <span><i style="background:#94a3b8;width:7px;height:7px"></i>也要去的人（模糊位置）</span>
+      </div>
+    </div>
+
+    <div class="card" id="bGroupsCard">
+      <div class="res-head"><div><h2>正在组的局</h2><p>已经有人在拼了，直接加入最省事</p></div></div>
+      <div class="groups" id="bGroups"></div>
+    </div>
+
+    <div class="card">
+      <div class="res-head"><div><h2 id="bListTitle">也要去的人</h2><p>按顺路程度排序：一起走的路越长、各自绕路越少、到达时间越接近、共同标签越多，分越高</p></div></div>
+      <div class="goers" id="bList"></div>
+    </div>
+  </section>
+
+  <div class="bbar" id="bBar">
+    <div class="bbar-av" id="bBarAv"></div>
+    <div class="bbar-t"><b id="bBarT">选几个顺路的人</b><span id="bBarS">点「邀请同行」，然后建一个临时群聊</span></div>
+    <button class="cta sm" id="bCreate" disabled><span class="ic"><svg class="i"><use href="#i-chat"/></svg></span><span><b>建临时群聊</b></span></button>
+  </div>
+</main>
+
+<div class="modal" id="chatModal" role="dialog" aria-modal="true" aria-label="临时群聊">
+  <div class="sheet chat">
+    <div class="chat-hd">
+      <div class="chat-av" id="chatAv"></div>
+      <div class="chat-t"><b id="chatName">临时群聊</b><span id="chatSub"></span></div>
+      <button class="iconbtn" data-close="chatModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="trip" id="chatTrip"></div>
+    <div class="msgs" id="chatMsgs"></div>
+    <div class="quick" id="chatQuick">
+      <button data-q="hi">👋 打个招呼</button><button data-q="loc">📍 发我大概位置</button><button data-q="poll">🗳 投票集合时间</button><button data-q="ride">🚕 拼车算一算</button><button data-q="meal">🍲 结束后一起吃饭</button><button data-q="safe">🛡 行程发给家人</button>
+    </div>
+    <form class="chat-in" id="chatForm"><input id="chatInput" maxlength="200" placeholder="说点什么…" autocomplete="off"><button class="btn primary" aria-label="发送"><svg class="i"><use href="#i-send"/></svg></button></form>
+  </div>
+</div>
+
 <div class="foot">聚点 · 高德探图者计划参赛作品 · 示例模式中的场所名称、价格、评分和热度均为模拟数据；切换「高德实时」并填入你自己的高德 Web 端 Key 后使用高德实时 POI 与路线规划</div>
 
 <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-label="分享到群聊">
@@ -222,10 +309,11 @@
 
 <div class="toast" id="toast" role="status"><svg class="i"><use href="#i-check"/></svg><span></span></div>
 
-<script src="data.js?v=6"></script>
-<script src="algo.js?v=6"></script>
-<script src="amap.js?v=6"></script>
-<script src="app.js?v=6"></script>
-<script src="fx.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="algo.js?v=10"></script>
+<script src="amap.js?v=7"></script>
+<script src="app.js?v=7"></script>
+<script src="buddy.js?v=9"></script>
+<script src="fx.js?v=7"></script>
 </body>
 </html>

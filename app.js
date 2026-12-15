@@ -197,9 +197,9 @@
     const [x1, y1] = a, [x2, y2] = b, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1;
     return `M${x1.toFixed(1)},${y1.toFixed(1)} Q${(mx - dy * k).toFixed(1)},${(my + dx * k).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
   }
-  function drawMap() {
-    if (state.live) return drawAMap();
-    const svg = $("#svgMap"), pt = (a) => proj({ lng: a[0], lat: a[1] }).map((n) => n.toFixed(1)).join(",");
+  // 底图（海岸、道路、地铁、行政区），找搭子页面也复用
+  function baseLayer() {
+    const pt = (a) => proj({ lng: a[0], lat: a[1] }).map((n) => n.toFixed(1)).join(",");
     let h = `<defs>
       <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4dcf8"/><stop offset="1" stop-color="#9cc3f0"/></linearGradient>
       <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#dde4f0"/></pattern>
@@ -213,6 +213,12 @@
     ROADS.forEach((r) => (h += `<polyline points="${r.map(pt).join(" ")}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${r.map(pt).join(" ")}" fill="none" stroke="#e6ebf4" stroke-width="2" stroke-linecap="round"/>`));
     D.METRO.forEach((l) => (h += `<polyline points="${l.pts.map(pt).join(" ")}" fill="none" stroke="${l.color}" stroke-width="3" opacity=".22" stroke-linecap="round" stroke-linejoin="round"/>`));
     D.DISTRICTS.forEach((d) => { const [x, y] = proj(d); h += `<text x="${x}" y="${y}" text-anchor="middle" fill="#c9d3e3" font-size="19" font-weight="800" letter-spacing="8">${d.name}</text>`; });
+    return h;
+  }
+  function drawMap() {
+    if (state.live) return drawAMap();
+    const svg = $("#svgMap");
+    let h = baseLayer();
     D.VENUES.filter((v) => v.cat === state.req.cat).forEach((v, i) => { const [x, y] = proj(v); h += `<circle class="cand" style="animation-delay:${(i % 20) * 30}ms" cx="${x}" cy="${y}" r="3.2" fill="#94a3b8" opacity=".6"/>`; });
 
     const R = state.results;
@@ -621,6 +627,17 @@
     b.appendChild(sp); setTimeout(() => sp.remove(), 650);
   });
   window.addEventListener("resize", moveKnob);
+
+  // 给「找搭子」用：共享地图与工具；把一群搭子带到「聚会选点」里接着约饭
+  window.JD_UI = { proj, curve, baseLayer, W, H, esc, toast, avatar, ICON, COLORS, reduceMotion };
+  window.JD_APP = {
+    planMeal(people, cat = "火锅") {
+      state.members = people.slice(0, 8).map((p, i) => ({ name: p.name, place: p.area, addr: p.area, lng: p.lng, lat: p.lat }));
+      state.req = { ...state.req, people: state.members.length, cat };
+      $("#nl").value = `${state.req.day}${state.req.hour}点，${state.members.length}个人一起吃${cat}，${state.req.mode === "transit" ? "坐地铁" : "打车"}`;
+      state.results = null; state.active = 0; renderMembers(); renderChips(); drawMap(); updateStepper();
+    }
+  };
 
   // ---------- 启动 ----------
   if (!tryJoin()) { state.req = parseNL($("#nl").value); syncMembers(); } else renderMembers();

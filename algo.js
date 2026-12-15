@@ -79,6 +79,82 @@
     while (out.length < n && qs.some((q) => q.length)) qs.forEach((q) => { if (q.length && out.length < n) out.push(q.shift()); });
     return out;
   }
+  // ---------- 找搭子：顺路匹配 ----------
+  const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const OVH = { transit: 12, drive: 8, bike: 2 }; // 每段行程的固定开销（进出站、候车、找车位），汇合后的第二段不重复计
+  const toMin = (t) => { const m = String(t).match(/^(\d{1,2}):(\d{2})$/); return m ? +m[1] * 60 + +m[2] : NaN; };
+  const fmtMin = (m) => `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
+  // 多人去同一个目的地：在地铁站里找一个汇合点，每人绕路不超过 maxExtra 分钟，汇合后一起走的时间尽量长
+  function meetPlan(people, dest, hubs, mode = "transit", maxExtra = 15) {
+    const t = (a, b) => estMinutes(a, b, mode, 10);
+    const direct = people.map((p) => t(p, dest));
+    let best = { hub: null, extra: people.map(() => 0), together: 0, direct, val: 0 }; // 默认：各自出发，在目的地门口汇合
+    hubs.forEach((h) => {
+      const together = Math.max(0, t(h, dest) - OVH[mode]);
+      const extra = people.map((p, i) => Math.max(0, t(p, h) + together - direct[i]));
+      const mx = Math.max(...extra);
+      if (mx > maxExtra || together < 8) return;
+      const val = together - 1.5 * mx - 0.5 * extra.reduce((s, x) => s + x, 0) / people.length;
+      if (val > best.val) best = { hub: h, extra, together, direct, val };
+    });
+    best.leave = people.map((p, i) => (best.hub ? t(p, best.hub) : direct[i])); // 每人从家到汇合点（或目的地）要多久
+    return best;
+  }
+  // 我和某位同去的人有多合适：一起走的比例、各自绕路、到达时间差、共同标签
+  function buddyMatch(me, o, dest, hubs, mode) {
+    const plan = meetPlan([me, o], dest, hubs, mode);
+    const dt = Math.abs(toMin(o.time) - toMin(me.time));
+    const share = plan.hub ? plan.together / Math.max(...plan.direct) : 0;
+    const mx = Math.max(...plan.extra);
+    const common = me.tags.filter((x) => o.tags.includes(x));
+    const s = 45 * share + 20 * (1 - mx / 15) * (plan.hub ? 1 : 0.4) + 20 * Math.max(0, 1 - dt / 90) + 15 * Math.min(1, common.length / 2);
+    return { score: Math.round(clamp(s, 0, 100)), plan, dt, share, common };
+  }
+  // 示例模式下“也要去的人”：按目的地和种子确定性生成，便于复现
+  function genGoers(D, dest, seed = 1, n = 16) {
+    const r = rng(seed * 7919 + dest.id.charCodeAt(0) * 131 + dest.id.length), B = D.BUDDY, base = toMin(dest.time);
+    const pick = (arr) => arr[Math.floor(r() * arr.length)];
+    const names = B.names.slice().sort(() => r() - 0.5);
+    return Array.from({ length: n }, (_, i) => {
+      const pl = pick(D.PLACES), tags = new Set([dest.tag]);
+      while (tags.size < 3) tags.add(pick(B.tags));
+      if (r() < 0.4) tags.delete(dest.tag);
+      return {
+        id: `${dest.id}-${i}`, name: names[i % names.length] + (i >= names.length ? i : ""), av: 1 + Math.floor(r() * 5),
+        lng: +(pl.lng + (r() - 0.5) * 0.03).toFixed(4), lat: +(pl.lat + (r() - 0.5) * 0.02).toFixed(4), area: pl.name,
+        time: fmtMin(base + pick([0, 0, 0, 15, -15, 30, 60, -30])), tags: [...tags], bio: pick(B.bios),
+        verified: r() < 0.75, trips: Math.floor(r() * 9), rating: +(4.5 + r() * 0.5).toFixed(1)
+      };
+    });
+  }
+  // 正在组的局：把顺路的几个人拼成一组
+  function genGroups(goers, dest, hubs, mode) {
+    const used = new Set(), out = [];
+    goers.forEach((g) => {
+      if (used.has(g.id) || out.length >= 3) return;
+      const mates = goers.filter((o) => o.id !== g.id && !used.has(o.id) && o.time === g.time).map((o) => ({ o, m: buddyMatch(g, o, dest, hubs, mode) }))
+        .filter((x) => x.m.plan.hub).sort((a, b) => b.m.score - a.m.score).slice(0, 2).map((x) => x.o);
+      if (mates.length < 1) return;
+      const ms = [g, ...mates], plan = meetPlan(ms, dest, hubs, mode);
+      if (!plan.hub) return;
+      ms.forEach((x) => used.add(x.id));
+      out.push({ id: `grp-${g.id}`, members: ms, plan, time: g.time, cap: ms.length + 2 + (out.length % 2), name: `${g.time} ${plan.hub.name}出发 · ${dest.tag}小分队` });
+    });
+    return out;
+  }
+  // 位置模糊：展示给陌生人时只到约 1 公里
+  const fuzz = (p) => ({ lng: Math.round(p.lng * 100) / 100, lat: Math.round(p.lat * 100) / 100 });
+  // 群邀请链接只接受白名单里的目的地 / 汇合点和合法时间
+  function sanitizeGroup(o, D) {
+    if (!o || typeof o !== "object") throw new Error("bad payload");
+    const d = D.DESTS.find((x) => x.id === o.d);
+    if (!d) throw new Error("unknown dest");
+    const h = o.h ? D.STATIONS.find((x) => x.id === o.h) : null;
+    if (o.h && !h) throw new Error("unknown hub");
+    if (!Number.isFinite(toMin(o.t))) throw new Error("bad time");
+    const str = (x, n) => String(x ?? "").replace(/[<>"'`&\\]/g, "").trim().slice(0, n);
+    return { d: d.id, h: h ? h.id : "", t: fmtMin(toMin(o.t)), n: str(o.n, 12) || "朋友", k: str(o.k, 24) || `${d.name}搭子群` };
+  }
   const centroid = (ms) => ({ lng: ms.reduce((s, m) => s + m.lng, 0) / ms.length, lat: ms.reduce((s, m) => s + m.lat, 0) / ms.length });
 
   // 示例模式求解。基线 = 发起人（第 1 个成员）附近最近的同品类场所，也就是大家平时最常见的约法
@@ -178,5 +254,5 @@
     return out;
   }
 
-  return { clamp, zoneOf, searchCenters, diversify, km, estMinutes, crowdAt, queueMin, crowdLvl, stats, weightsFor, scoreVenue, pickTop, centroid, solve, carbon, CO2, parseNL, sanitizeShared, benchmark, W_FAIR, W_FAST };
+  return { clamp, zoneOf, rng, toMin, fmtMin, meetPlan, buddyMatch, genGoers, genGroups, fuzz, sanitizeGroup, searchCenters, diversify, km, estMinutes, crowdAt, queueMin, crowdLvl, stats, weightsFor, scoreVenue, pickTop, centroid, solve, carbon, CO2, parseNL, sanitizeShared, benchmark, W_FAIR, W_FAST };
 });
