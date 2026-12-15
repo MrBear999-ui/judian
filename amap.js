@@ -17,11 +17,13 @@
     transit: { api: "AMap.Transfer.search", rest: "/v5/direction/transit/integrated", mcp: "maps_direction_transit_integrated" },
     drive: { api: "AMap.Driving.search", rest: "/v5/direction/driving", mcp: "maps_direction_driving" },
     bike: { api: "AMap.Riding.search", rest: "/v5/direction/bicycling", mcp: "maps_direction_bicycling" },
-    uri: { api: "URI API marker", rest: "uri.amap.com/marker", mcp: "—" }
+    uri: { api: "URI API marker", rest: "uri.amap.com/marker", mcp: "—" },
+    weather: { api: "REST 天气查询", rest: "/v3/weather/weatherInfo", mcp: "maps_weather" },
+    llm: { api: "大模型", rest: "OpenAI 兼容 /chat/completions", mcp: "—（AI 链路）" }
   };
   const listeners = [];
-  function record(kind, params, status, ms, n, live) {
-    const e = { t: new Date().toLocaleTimeString("zh-CN", { hour12: false }), kind, ...MAP[kind], params, status, ms: Math.round(ms), n, live };
+  function record(kind, params, status, ms, n, live, extra) {
+    const e = { t: new Date().toLocaleTimeString("zh-CN", { hour12: false }), kind, ...MAP[kind], ...(extra || {}), params, status, ms: Math.round(ms), n, live };
     log.push(e); if (log.length > 500) log.shift();
     listeners.forEach((f) => f(e));
     return e;

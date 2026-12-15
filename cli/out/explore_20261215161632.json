@@ -1,0 +1,472 @@
+{
+ "nl": "5个人周六下午在南头古城玩，人均150，小王不吃辣，阿琳想拍照，老陈带娃",
+ "time": "2026-12-15T16:16:32.731Z",
+ "city": "深圳",
+ "live": true,
+ "intent": {
+  "people": 5,
+  "area": "南头古城",
+  "city": "",
+  "hour": 14,
+  "budget": 150,
+  "vibe": "",
+  "names": [
+   "小王",
+   "阿琳",
+   "老陈"
+  ],
+  "prefs": [
+   {
+    "who": "小王",
+    "pref": "nospicy"
+   },
+   {
+    "who": "阿琳",
+    "pref": "photo"
+   },
+   {
+    "who": "老陈",
+    "pref": "kid"
+   }
+  ]
+ },
+ "weather": {
+  "weather": "阴",
+  "temp": 19,
+  "wind": "东北风≤3级",
+  "humidity": 75,
+  "time": "2026-12-16 00:00:24"
+ },
+ "steps": [
+  {
+   "id": "parse",
+   "title": "理解需求",
+   "by": "大模型",
+   "status": "done",
+   "lines": [
+    "qwen-plus · 4280 ms · 354 tokens",
+    "5 人 · 南头古城 · 14 点 · 人均 ¥150 · 小王不吃辣、阿琳想拍照、老陈带娃"
+   ]
+  },
+  {
+   "id": "gather",
+   "title": "调用高德取数",
+   "by": "大模型 + 高德工具",
+   "status": "done",
+   "lines": [
+    "maps_geo「南头古城」→ 113.9242,22.5375",
+    "maps_around_search 景点 → 50 个",
+    "maps_around_search 咖啡甜品 → 50 个",
+    "maps_around_search 玩乐 → 50 个",
+    "maps_around_search 逛逛 → 34 个",
+    "maps_around_search 美食 → 50 个",
+    "maps_weather → 阴 19℃",
+    "AI 小结：南头古城景点丰富、咖啡美食多，人均预算充足，阴天适宜出行。"
+   ]
+  },
+  {
+   "id": "plan",
+   "title": "算法编排路线",
+   "by": "聚点算法",
+   "status": "done",
+   "lines": [
+    "候选 233 个 → 合格 14 个 → 两队各 3 站，步行 2197 / 2198 米，均衡度 100",
+    "按偏好避开：川菜、湘菜、湖南、麻辣、火锅、串串"
+   ]
+  },
+  {
+   "id": "story",
+   "title": "AI 写任务卡",
+   "by": "大模型",
+   "status": "done",
+   "lines": [
+    "qwen-plus · 12534 ms · 7 张任务卡"
+   ]
+  }
+ ],
+ "quest": {
+  "start": {
+   "id": "B02F37U89L",
+   "name": "南头古城",
+   "cat": "sight",
+   "type": "风景名胜",
+   "lng": 113.921429,
+   "lat": 22.543019,
+   "rating": 4.7,
+   "cost": null,
+   "open": "24小时营业"
+  },
+  "finish": {
+   "id": "B0K2ALY0T5",
+   "name": "南山宴·江浙菜果木烤鸭",
+   "cat": "food",
+   "type": "特色/地方风味餐厅",
+   "lng": 113.919624,
+   "lat": 22.537968,
+   "rating": 4.7,
+   "cost": 135,
+   "open": "10:00-21:00"
+  },
+  "balance": 100,
+  "pool": 14,
+  "avoid": [
+   "川菜|湘菜|湖南|麻辣|火锅|串串|冒菜",
+   "酒吧|KTV|网吧|密室"
+  ],
+  "rain": false,
+  "teams": [
+   {
+    "m": 2197,
+    "walk": 29,
+    "total": 104,
+    "stops": [
+     {
+      "id": "B0L6BAYN3A",
+      "name": "AWESOME COOKIE(韩国 甜品咖啡)",
+      "cat": "cafe",
+      "type": "咖啡厅",
+      "lng": 113.918451,
+      "lat": 22.5391,
+      "rating": 4.6,
+      "cost": 43,
+      "open": "09:00-18:00"
+     },
+     {
+      "id": "B0FFFJUXP8",
+      "name": "南山文体中心聚橙剧院",
+      "cat": "fun",
+      "type": "剧场",
+      "lng": 113.922838,
+      "lat": 22.53638,
+      "rating": 4.8,
+      "cost": 464,
+      "open": "08:00-22:00"
+     },
+     {
+      "id": "B02F37VFR6",
+      "name": "南山图书馆",
+      "cat": "sight",
+      "type": "图书馆",
+      "lng": 113.922459,
+      "lat": 22.534915,
+      "rating": 5,
+      "cost": null,
+      "open": "周二至周日 09:00-21:00,周一 关闭,节假日以官方通知为准"
+     }
+    ]
+   },
+   {
+    "m": 2198,
+    "walk": 28,
+    "total": 103,
+    "stops": [
+     {
+      "id": "B0IKND5TVE",
+      "name": "集福咖啡(南头古城店)",
+      "cat": "cafe",
+      "type": "咖啡厅",
+      "lng": 113.920278,
+      "lat": 22.543485,
+      "rating": 4.6,
+      "cost": 54,
+      "open": "10:00-19:00"
+     },
+     {
+      "id": "B02F38SK9D",
+      "name": "南山文体中心",
+      "cat": "fun",
+      "type": "休闲场所",
+      "lng": 113.922891,
+      "lat": 22.536544,
+      "rating": 4.8,
+      "cost": 97,
+      "open": "09:00-22:00"
+     },
+     {
+      "id": "B02F37WNJN",
+      "name": "南山博物馆",
+      "cat": "sight",
+      "type": "展览馆",
+      "lng": 113.923887,
+      "lat": 22.535024,
+      "rating": 4.7,
+      "cost": null,
+      "open": "1月至9月 周一 全天关闭；1月至9月 周二至周五,周日 10:00-18:00 最晚进入17:30；逢周一闭馆（国家法定重大节假日除外），特殊情况另行公告 01-01至10-02 周六 10:00-21:00 最晚进入20:30；10-01至10-07 周一至周五,周日 10:00-18:00 最晚进入17:50；10-03至10-03 周六 10:00-18:00,18:00-21:00 最晚进入20:50；10-04至12-31 周六 10:00-21:00 最晚进入20:30；10-08至12-31 周一 全天关闭；10-08至12-31 周二至周五,周日 10:00-18:00 最晚进入17:30；逢周一闭馆（国家法定重大节假日除外），特殊情况另行公告"
+     }
+    ]
+   }
+  ]
+ },
+ "story": {
+  "title": "南头古城探秘记",
+  "intro": "阴天微凉正宜漫步，南头古城青砖灰瓦间藏着新旧交融的烟火气。",
+  "teamNames": [
+   "青砖队",
+   "灰瓦队"
+  ],
+  "tasks": {
+   "B0L6BAYN3A": {
+    "task": "用手机拍一张‘咖啡杯+古城窗框’框景照，两人同框比耶",
+    "why": "高分韩系甜品店，窗景复古出片，阿琳必爱",
+    "ai": true
+   },
+   "B0FFFJUXP8": {
+    "task": "在剧院阶梯前模仿一个经典戏剧pose，队友拍下定格瞬间",
+    "why": "4.8分专业剧场，建筑线条感强，拍照友好",
+    "ai": true
+   },
+   "B02F37VFR6": {
+    "task": "在儿童阅览区找一本带动物插图的绘本，和娃共读1页并学一声动物叫",
+    "why": "评分5.0的亲子友好图书馆，低龄友好空间充足",
+    "ai": true
+   },
+   "B0IKND5TVE": {
+    "task": "用店家小黑板/手写菜单当背景，摆‘古城一日店主’造型合影",
+    "why": "4.6分网红咖啡馆，手作氛围浓，打卡点位自然有趣",
+    "ai": true
+   },
+   "B02F38SK9D": {
+    "task": "在露天篮球场边击掌3次，同步喊‘古城能量+1！’",
+    "why": "4.8分活力场馆，开放空间安全宽松，适合全家互动",
+    "ai": true
+   },
+   "B02F37WNJN": {
+    "task": "在‘古代深圳’展柜前，找出1件带鱼纹的文物并合影指认",
+    "why": "4.7分宝藏博物馆，鱼纹文物多且易辨，寓教于乐",
+    "ai": true
+   },
+   "B0K2ALY0T5": {
+    "task": "在店门口仿古灯笼下拍一张‘江南风·古城味’合照，比兰花指",
+    "why": "4.7分江浙菜馆，门头灯笼极具视觉记忆点",
+    "ai": true
+   }
+  }
+ },
+ "llm": {
+  "calls": 6,
+  "tokens": 7078,
+  "ms": 30935,
+  "model": "qwen-plus"
+ },
+ "candidates": 233,
+ "log": [
+  {
+   "t": "00:15:45",
+   "kind": "maps_geo",
+   "api": "/v3/geocode/geo",
+   "mcp": "maps_geo",
+   "params": {
+    "address": "南头古城",
+    "city": "深圳"
+   },
+   "status": "成功",
+   "ms": 2097,
+   "n": 1,
+   "live": true
+  },
+  {
+   "t": "00:15:56",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "110000|140100|140200|140400|140500|140600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1885,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:15:58",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "110000|140100|140200|140400|140500|140600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1985,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:16:00",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "050500|050800|050900",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1959,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:16:02",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "050500|050800|050900",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2006,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:16:04",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "080300|080500|080600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1855,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:16:06",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "080300|080500|080600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2017,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:16:08",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "061205|060900|061000",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1922,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:16:10",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "061205|060900|061000",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1870,
+   "n": 9,
+   "live": true
+  },
+  {
+   "t": "00:16:12",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "050100|050200|050300",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1985,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:16:14",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.92417,22.53749",
+    "radius": 1200,
+    "types": "050100|050200|050300",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2138,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:16:18",
+   "kind": "maps_weather",
+   "api": "/v3/weather/weatherInfo",
+   "mcp": "maps_weather",
+   "params": {
+    "city": "440305",
+    "extensions": "base"
+   },
+   "status": "成功",
+   "ms": 1983,
+   "n": 1,
+   "live": true
+  }
+ ]
+}

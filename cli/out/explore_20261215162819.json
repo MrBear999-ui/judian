@@ -1,0 +1,467 @@
+{
+ "nl": "4个人周六下午去永庆坊玩，人均100，小美不吃辣，大家想拍照",
+ "time": "2026-12-15T16:28:19.014Z",
+ "city": "广州",
+ "live": true,
+ "intent": {
+  "people": 4,
+  "area": "永庆坊",
+  "city": "",
+  "hour": 14,
+  "budget": 100,
+  "vibe": "",
+  "names": [
+   "小美"
+  ],
+  "prefs": [
+   {
+    "who": "小美",
+    "pref": "nospicy"
+   },
+   {
+    "who": "有人",
+    "pref": "photo"
+   }
+  ]
+ },
+ "weather": {
+  "weather": "阴",
+  "temp": 14,
+  "wind": "北风4级",
+  "humidity": 82,
+  "time": "2026-12-16 00:00:35"
+ },
+ "steps": [
+  {
+   "id": "parse",
+   "title": "理解需求",
+   "by": "大模型",
+   "status": "done",
+   "lines": [
+    "qwen-plus · 3944 ms · 320 tokens",
+    "4 人 · 永庆坊 · 14 点 · 人均 ¥100 · 小美不吃辣、有人想拍照"
+   ]
+  },
+  {
+   "id": "gather",
+   "title": "调用高德取数",
+   "by": "大模型 + 高德工具",
+   "status": "done",
+   "lines": [
+    "maps_text_search「永庆坊」→ 113.2375,23.1148",
+    "maps_around_search 景点 → 50 个",
+    "maps_around_search 咖啡甜品 → 50 个",
+    "maps_around_search 玩乐 → 50 个",
+    "maps_around_search 逛逛 → 30 个",
+    "maps_around_search 美食 → 50 个",
+    "maps_weather → 阴 14℃",
+    "AI 小结：永庆坊适合4人打卡赛：景点丰富、餐饮咖啡人均可控、天气阴凉舒适。"
+   ]
+  },
+  {
+   "id": "plan",
+   "title": "算法编排路线",
+   "by": "聚点算法",
+   "status": "done",
+   "lines": [
+    "候选 228 个 → 合格 14 个 → 两队各 3 站，步行 2559 / 2537 米，均衡度 99",
+    "按偏好避开：川菜、湘菜、湖南、麻辣、火锅、串串"
+   ]
+  },
+  {
+   "id": "story",
+   "title": "AI 写任务卡",
+   "by": "大模型",
+   "status": "done",
+   "lines": [
+    "qwen-plus · 13072 ms · 7 张任务卡"
+   ]
+  }
+ ],
+ "quest": {
+  "start": {
+   "id": "B0IUPDSJHU",
+   "name": "永庆坊",
+   "cat": "sight",
+   "type": "风景名胜",
+   "lng": 113.237495,
+   "lat": 23.114821,
+   "rating": 4.8,
+   "cost": null,
+   "open": "24小时营业"
+  },
+  "finish": {
+   "id": "B0FFHRDVE8",
+   "name": "回乡鸡锅(恩宁路店)",
+   "cat": "food",
+   "type": "中餐厅",
+   "lng": 113.239259,
+   "lat": 23.113933,
+   "rating": 4.6,
+   "cost": 79,
+   "open": "16:00-02:00"
+  },
+  "balance": 99,
+  "pool": 14,
+  "avoid": [
+   "川菜|湘菜|湖南|麻辣|火锅|串串|冒菜"
+  ],
+  "rain": false,
+  "teams": [
+   {
+    "m": 2559,
+    "walk": 35,
+    "total": 110,
+    "stops": [
+     {
+      "id": "B0KRM7WWCL",
+      "name": "广州非遗街区(永庆坊)",
+      "cat": "sight",
+      "type": "风景名胜",
+      "lng": 113.237618,
+      "lat": 23.114794,
+      "rating": 4.6,
+      "cost": null,
+      "open": "24小时营业"
+     },
+     {
+      "id": "B0FFGFTXT9",
+      "name": "上下九商业步行街",
+      "cat": "shop",
+      "type": "步行街",
+      "lng": 113.24794,
+      "lat": 23.11467,
+      "rating": 4.7,
+      "cost": null,
+      "open": "24小时营业"
+     },
+     {
+      "id": "B0GDVS6Y2T",
+      "name": "钟书阁(永庆坊店)",
+      "cat": "cafe",
+      "type": "咖啡厅",
+      "lng": 113.24029,
+      "lat": 23.113658,
+      "rating": 4.6,
+      "cost": null,
+      "open": "10:00-22:00"
+     }
+    ]
+   },
+   {
+    "m": 2537,
+    "walk": 34,
+    "total": 109,
+    "stops": [
+     {
+      "id": "B0FFF2FCXB",
+      "name": "粤剧艺术博物馆",
+      "cat": "sight",
+      "type": "博物馆",
+      "lng": 113.238235,
+      "lat": 23.115423,
+      "rating": 4.7,
+      "cost": null,
+      "open": "09:00-21:00"
+     },
+     {
+      "id": "B00141I020",
+      "name": "华林玉器街(康王南路店)",
+      "cat": "shop",
+      "type": "特色商业街",
+      "lng": 113.24645,
+      "lat": 23.117589,
+      "rating": 4.5,
+      "cost": null,
+      "open": "10:30-19:30"
+     },
+     {
+      "id": "B00140GFTI",
+      "name": "莲香楼(总店)",
+      "cat": "cafe",
+      "type": "糕饼店",
+      "lng": 113.243201,
+      "lat": 23.113427,
+      "rating": 4.6,
+      "cost": 54,
+      "open": "07:00-16:00 17:00-21:00"
+     }
+    ]
+   }
+  ]
+ },
+ "story": {
+  "title": "永庆坊寻味打卡",
+  "intro": "阴天微凉，正适合漫步岭南风情的永庆坊，青砖灰瓦间藏着老广烟火与新潮创意。",
+  "teamNames": [
+   "醒狮队",
+   "满洲窗队"
+  ],
+  "tasks": {
+   "B0KRM7WWCL": {
+    "task": "在非遗街区入口找三处镬耳墙图案，合影比划‘粤’字手势",
+    "why": "4.6分高分地标，镬耳墙是广府建筑灵魂符号",
+    "ai": true
+   },
+   "B0FFGFTXT9": {
+    "task": "在上下九骑楼拱门下拍一张‘双人剪影+招牌霓虹’侧身照",
+    "why": "4.7分老牌步行街，光影层次丰富，拍照首选",
+    "ai": true
+   },
+   "B0GDVS6Y2T": {
+    "task": "在钟书阁旋转楼梯第三级台阶，用书本当框拍一张框景自拍",
+    "why": "4.6分网红书店，阶梯设计极富构图感，亲子友好",
+    "ai": true
+   },
+   "B0FFF2FCXB": {
+    "task": "在粤剧博物馆露天戏台前，模仿一个水袖动作并拍3秒小视频",
+    "why": "4.7分沉浸式场馆，动作简单有趣，娃也能玩",
+    "ai": true
+   },
+   "B00141I020": {
+    "task": "在华林玉器街玻璃柜台前，找一对同款玉镯摆成‘∞’形合影",
+    "why": "4.5分特色街区，玉器反光灵动，拍照出片率高",
+    "ai": true
+   },
+   "B00140GFTI": {
+    "task": "在莲香楼百年招牌下，四人齐举莲蓉月饼模型（店家提供）喊‘唔该晒’",
+    "why": "4.6分老字号，不点单也能互动，无辣友好，童趣十足",
+    "ai": true
+   },
+   "B0FFHRDVE8": {
+    "task": "在回乡鸡锅店门口‘广式煲仔饭’壁画前，用手机手电筒打光拍暖调特写",
+    "why": "4.6分人气店，壁画色彩饱满，阴天补光正合适",
+    "ai": true
+   }
+  }
+ },
+ "llm": {
+  "calls": 6,
+  "tokens": 7693,
+  "ms": 31125,
+  "model": "qwen-plus"
+ },
+ "candidates": 228,
+ "log": [
+  {
+   "t": "00:27:31",
+   "kind": "maps_text_search",
+   "api": "/v5/place/text",
+   "mcp": "maps_text_search",
+   "params": {
+    "keywords": "永庆坊",
+    "region": "广州",
+    "city_limit": "true",
+    "page_size": 5
+   },
+   "status": "成功",
+   "ms": 1432,
+   "n": 5,
+   "live": true
+  },
+  {
+   "t": "00:27:42",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "110000|140100|140200|140400|140500|140600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2103,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:27:44",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "110000|140100|140200|140400|140500|140600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2058,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:27:46",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "050500|050800|050900",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2045,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:27:48",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "050500|050800|050900",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2191,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:27:50",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "080300|080500|080600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1911,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:27:52",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "080300|080500|080600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1997,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:27:54",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "061205|060900|061000",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1906,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:27:56",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "061205|060900|061000",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1837,
+   "n": 5,
+   "live": true
+  },
+  {
+   "t": "00:27:58",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "050100|050200|050300",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2127,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:28:00",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.237495,23.114821",
+    "radius": 1200,
+    "types": "050100|050200|050300",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1948,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:28:04",
+   "kind": "maps_weather",
+   "api": "/v3/weather/weatherInfo",
+   "mcp": "maps_weather",
+   "params": {
+    "city": "440103",
+    "extensions": "base"
+   },
+   "status": "成功",
+   "ms": 1745,
+   "n": 1,
+   "live": true
+  }
+ ]
+}

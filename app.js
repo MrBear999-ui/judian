@@ -494,7 +494,12 @@
     if (on) { try { await AM.load(state.cfg); drawMap(); } catch (e) { toast(e.message, "x"); setLive(false); } }
     else drawMap();
   }
-  function openSettings() { $("#amapKey").value = state.cfg.key || ""; $("#amapSec").value = state.cfg.sec || ""; $("#amapCity").value = city(); openModal("settingsModal"); }
+  function openSettings() {
+    const c = state.cfg;
+    $("#amapKey").value = c.key || ""; $("#amapSec").value = c.sec || ""; $("#amapCity").value = city();
+    $("#amapWeb").value = c.webKey || ""; $("#llmKey").value = c.llmKey || ""; $("#llmModel").value = c.llmModel || "qwen-plus"; $("#llmBase").value = c.llmBase || "https://dashscope.aliyuncs.com/compatible-mode/v1";
+    openModal("settingsModal");
+  }
 
   // ---------- 偏好滑杆：公平 ⟷ 总时间 ----------
   $("#pref").addEventListener("input", (e) => {
@@ -613,9 +618,11 @@
   $("#modeLive").onclick = () => setLive(true);
   $("#openSettings").onclick = openSettings;
   $("#saveSettings").onclick = () => {
-    state.cfg = { key: $("#amapKey").value.trim(), sec: $("#amapSec").value.trim(), city: $("#amapCity").value.trim() || "深圳" };
+    state.cfg = { key: $("#amapKey").value.trim(), sec: $("#amapSec").value.trim(), city: $("#amapCity").value.trim() || "深圳",
+      webKey: $("#amapWeb").value.trim(), llmKey: $("#llmKey").value.trim(), llmModel: $("#llmModel").value.trim() || "qwen-plus", llmBase: $("#llmBase").value.trim() || "https://dashscope.aliyuncs.com/compatible-mode/v1" };
     localStorage.setItem("jd_cfg", JSON.stringify(state.cfg)); AM.reset(); closeModal("settingsModal");
-    if (state.cfg.key) setLive(true);
+    window.dispatchEvent(new Event("jd:cfg"));
+    if (state.cfg.key && !document.body.classList.contains("explore-mode")) setLive(true);
   };
   $$("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
   $$(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) closeModal(m.id); }));

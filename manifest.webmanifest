@@ -1,0 +1,23 @@
+{
+  "name": "聚点 · 把聚会变成一场城市探索",
+  "short_name": "聚点",
+  "description": "一句话约人，AI 调用高德规划分队打卡路线，终点一起吃饭；也能公平选聚会地点、找顺路搭子。",
+  "lang": "zh-CN",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fc",
+  "theme_color": "#2563ff",
+  "categories": ["travel", "lifestyle", "social"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "城市探索", "url": "./?mode=explore", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "聚会选点", "url": "./?mode=meet", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "找搭子", "url": "./?mode=buddy", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

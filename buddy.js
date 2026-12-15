@@ -23,9 +23,12 @@
   }
   function setMode(m, quiet) {
     $$(".modetabs button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
-    $("main.layout:not(#buddyMain)").hidden = m === "buddy";
+    $("#meetMain").hidden = m !== "meet";
     $("#buddyMain").hidden = m !== "buddy";
+    $("#exploreMain").hidden = m !== "explore";
     document.body.classList.toggle("buddy-mode", m === "buddy");
+    document.body.classList.toggle("explore-mode", m === "explore");
+    if (m === "explore" && window.JD_EXPLORE_UI) window.JD_EXPLORE_UI.show();
     localStorage.setItem("jd_mode", m);
     moveKnob();
     if (m === "buddy") { if (!S.ready) { S.ready = true; renderStatic(); compute(); } else drawMap(); }
@@ -351,6 +354,8 @@
   }
 
   // ---------- 启动 ----------
-  if (!tryInvite() && localStorage.getItem("jd_mode") === "buddy") setMode("buddy", true);
+  window.JD_SET_MODE = setMode;
+  // 默认进入「城市探索」；从邀请链接进来的按链接
+  if (!tryInvite()) { const m0 = location.hash.startsWith("#join=") ? "meet" : localStorage.getItem("jd_mode") || "explore"; setMode(["meet", "buddy", "explore"].includes(m0) ? m0 : "explore", true); }
   requestAnimationFrame(moveKnob);
 })();

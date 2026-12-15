@@ -4,11 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fc">
-<title>聚点 · 让每个人都不远</title>
+<meta name="description" content="一句话约人，AI 调用高德规划分队打卡路线，终点一起吃饭">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="聚点">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>聚点 · 把聚会变成一场城市探索</title>
 <script>if(localStorage.getItem("jd_motion")==="calm")document.documentElement.classList.add("calm")</script>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <!-- 图标 -->
@@ -21,6 +28,9 @@
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-7-6 16-2.5-6.5z"/><path d="M11.5 14.5L20 5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h12l-2 4 2 4H4"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-fast" viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 13.3l7.4 4.4M15.7 6.3L8.3 10.7"/></symbol>
@@ -52,12 +62,13 @@
 <header class="topbar">
   <div class="brand">
     <div class="logo" aria-hidden="true"><img src="assets/logo.webp" alt=""></div>
-    <div><h1>聚点</h1><p>一句话约人，算出对每个人都公平的见面点</p></div>
+    <div><h1>聚点</h1><p>把聚会变成一场城市探索</p></div>
   </div>
   <nav class="modetabs" role="tablist" aria-label="功能">
     <span class="mk" id="modeKnob"></span>
-    <button class="on" data-mode="meet" role="tab"><svg class="i"><use href="#i-target"/></svg>聚会选点</button>
-    <button data-mode="buddy" role="tab"><svg class="i"><use href="#i-users"/></svg>找搭子<em>NEW</em></button>
+    <button class="on" data-mode="explore" role="tab"><svg class="i"><use href="#i-flag"/></svg>城市探索<em>AI</em></button>
+    <button data-mode="meet" role="tab"><svg class="i"><use href="#i-target"/></svg>聚会选点</button>
+    <button data-mode="buddy" role="tab"><svg class="i"><use href="#i-users"/></svg>找搭子</button>
   </nav>
   <nav class="stepper" aria-label="进度">
     <div class="st" id="st1"><b>1</b>说需求</div><span class="sep"></span>
@@ -71,12 +82,13 @@
     <button id="modeDemo" class="on" role="tab">示例数据</button>
     <button id="modeLive" role="tab">高德实时</button>
   </div>
+  <button class="iconbtn install" id="installBtn" hidden title="安装到桌面 / 主屏幕" aria-label="安装应用"><svg class="i"><use href="#i-download"/></svg><span>安装</span></button>
   <button class="iconbtn" id="motionBtn" aria-label="动效开关"><svg class="i"><use href="#i-spark"/></svg></button>
   <button class="iconbtn" data-lab="bench" title="实验室：基准实验 / 调用日志 / 用户反馈" aria-label="实验室"><svg class="i"><use href="#i-lab"/></svg></button>
   <button class="iconbtn" id="openSettings" title="接入高德 Key" aria-label="接入高德 Key"><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
 
-<main class="layout">
+<main class="layout" id="meetMain">
   <aside class="panel">
     <div class="joinbar" id="joinbar" hidden>
       <span class="wave">👋</span>
@@ -183,6 +195,74 @@
   </section>
 </main>
 
+
+<main class="layout" id="exploreMain" hidden>
+  <aside class="panel">
+    <section class="card">
+      <div class="step-head"><span class="num">1</span><div><h2>这次想怎么玩？</h2><p>一句话说人数、去哪、什么时候、预算，还有谁有什么讲究</p></div></div>
+      <div class="nl-box"><textarea id="xNL" rows="3" aria-label="一句话发起探索"></textarea><span class="nl-hint">Ctrl + Enter 直接规划</span></div>
+      <div class="presets" id="xPresets"></div>
+      <div class="xsrc" id="xSrc"></div>
+      <div class="cta-wrap"><button class="cta" id="xGo"><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><span><b id="xGoT">AI 规划这场探索</b><small>理解需求 → 调高德取数 → 编两队路线 → 写任务卡</small></span><svg class="i arrow"><use href="#i-arrow"/></svg></button></div>
+    </section>
+    <section class="card" id="xFlowCard" hidden>
+      <div class="step-head"><span class="num">2</span><div><h2>AI 处理流程</h2><p id="xStat">大模型和高德工具的每一步都在这里</p></div><button class="btn ghost sm xlog" id="xLog">调用日志</button></div>
+      <ol class="xsteps" id="xSteps"></ol>
+    </section>
+    <section class="card" id="xTeamCard" hidden>
+      <div class="step-head"><span class="num">3</span><div><h2>分队与出发地</h2><p>到集合点的路程也要公平</p></div></div>
+      <div class="xteams" id="xTeams"></div>
+      <p class="xfair" id="xFair"></p>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="card bhero xhero" id="xHero">
+      <div class="bhero-txt">
+        <span class="eyebrow">城市探索 · 分队打卡赛</span>
+        <h2>聚会不只是吃顿饭</h2>
+        <p>说一句话，AI 调用高德找到片区里评分高、适合你们的地方，分成两队、各走一条路线打卡做任务，最后在一家好店会合吃饭。</p>
+        <div class="hero-stats"><div><b id="xsArea">0</b><span>个可玩片区</span></div><div><b id="xsPoi">0</b><span>个高德实测地点</span></div><div><b id="xsRated">0</b><span>带评分</span></div></div>
+      </div>
+      <img class="bhero-img" src="assets/explore_hero.webp" alt="">
+    </div>
+
+    <div class="card map-card xmap-card">
+      <svg id="xMap" viewBox="0 0 1024 1024" preserveAspectRatio="xMidYMid slice" role="img" aria-label="探索路线地图"></svg>
+      <div class="map-top"><span class="glass" id="xMapTip"><span class="live-dot"></span>高德实测快照</span></div>
+      <div class="glass legend">
+        <span><i style="background:#10b981"></i>集合点</span>
+        <span><i style="background:#2563ff"></i>一队路线</span>
+        <span><i style="background:#ff7a45"></i>二队路线</span>
+        <span><i style="background:#0f1b33"></i>终点餐厅</span>
+      </div>
+    </div>
+
+    <div class="card xrace" id="xRaceCard" hidden>
+      <div class="res-head"><div><h2>打卡赛进行中 <span class="xclock" id="xClock">--:--</span></h2><p>演示模式：两队沿路线行进、到点自动打卡；在现场时点「定位打卡」，离打卡点 80 米内才算</p></div></div>
+      <div class="xboard" id="xBoard"></div>
+      <div class="xrace-act">
+        <button class="btn primary" id="xLocate"><svg class="i"><use href="#i-locate"/></svg>定位打卡</button>
+        <button class="btn ghost" id="xFast"><svg class="i"><use href="#i-fast"/></svg>4 倍速</button>
+        <button class="btn ghost" id="xEnd">直接看结果</button>
+      </div>
+      <ol class="xfeed" id="xFeed"></ol>
+    </div>
+    <div class="card xquest" id="xQuestCard" hidden>
+      <div class="res-head"><div><span class="eyebrow">AI 生成的探索赛</span><h2 id="xTitle"></h2><p id="xIntro"></p></div></div>
+      <div class="xmeta" id="xMeta"></div>
+      <div class="xroutes" id="xRoutes"></div>
+      <p class="xfinish" id="xFinishTask"></p>
+    </div>
+
+  </section>
+
+  <div class="bbar" id="xBar" hidden>
+    <div class="bbar-t"><b id="xBarT">路线已就绪</b><span>两队各 3 个打卡点，终点一起吃饭</span></div>
+    <button class="cta sm" id="xQuestGo"><span class="ic"><svg class="i"><use href="#i-flag"/></svg></span><span><b id="xQuestGoT">开始打卡赛</b></span></button>
+  </div>
+</main>
+
 <main class="layout" id="buddyMain" hidden>
   <aside class="panel">
     <section class="card">
@@ -281,13 +361,26 @@
   </div>
 </div>
 
+<div class="modal" id="reportModal" role="dialog" aria-modal="true" aria-label="探索战报">
+  <div class="sheet" style="max-width:820px">
+    <div class="sheet-hd"><h3>探索战报</h3><button class="iconbtn" data-close="reportModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="xreport"><img id="xReportImg" alt="探索战报">
+      <div><textarea id="xReportTxt" class="msg" rows="8" aria-label="战报文案"></textarea>
+        <div class="share-actions"><button class="btn primary" id="xReportDl"><svg class="i"><use href="#i-download"/></svg>保存战报图</button><button class="btn ghost" id="xReportCopy"><svg class="i"><use href="#i-copy"/></svg>复制文案</button></div></div></div>
+  </div>
+</div>
+
 <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="接入高德开放平台">
   <div class="sheet" style="max-width:460px">
-    <div class="sheet-hd"><h3>接入高德开放平台</h3><button class="iconbtn" data-close="settingsModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-hd"><h3>接入高德与大模型</h3><button class="iconbtn" data-close="settingsModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
     <p style="margin:0 0 14px;color:var(--sub);font-size:13px">在 lbs.amap.com 控制台创建「Web端(JS API)」Key 并获取安全密钥。只保存在你的浏览器里。换城市只要改下面的城市名：地址解析、周边搜索、公交规划都会限定在该城市。</p>
     <div class="field"><label>Key</label><input id="amapKey" placeholder="你的 Web 端 Key" autocomplete="off"></div>
     <div class="field"><label>安全密钥 securityJsCode</label><input id="amapSec" placeholder="安全密钥" autocomplete="off"></div>
     <div class="field"><label>城市</label><input id="amapCity" value="深圳"></div>
+    <h4 class="set-h">城市探索（AI 链路）</h4>
+    <div class="field"><label>高德 Web 服务 Key <small>（实时取数：周边搜索、天气；不填则用实测快照）</small></label><input id="amapWeb" placeholder="Web 服务类型的 Key" autocomplete="off"></div>
+    <div class="field"><label>大模型 API Key <small>（OpenAI 兼容，如阿里百炼；不填则用规则和模板）</small></label><input id="llmKey" placeholder="sk-..." autocomplete="off"></div>
+    <div class="field two"><div><label>模型</label><input id="llmModel" value="qwen-plus"></div><div><label>接口地址</label><input id="llmBase" value="https://dashscope.aliyuncs.com/compatible-mode/v1"></div></div>
     <div class="share-actions"><button class="btn primary" id="saveSettings">保存并切换到实时</button><button class="btn ghost" data-close="settingsModal">取消</button></div>
   </div>
 </div>
@@ -311,9 +404,31 @@
 
 <script src="data.js?v=7"></script>
 <script src="algo.js?v=10"></script>
-<script src="amap.js?v=7"></script>
-<script src="app.js?v=7"></script>
-<script src="buddy.js?v=9"></script>
+<script src="amap.js?v=8"></script>
+<script src="explore_data.js?v=1"></script>
+<script src="quest.js?v=1"></script>
+<script src="ai.js?v=2"></script>
+<script src="app.js?v=8"></script>
+<script src="explore.js?v=1"></script>
+<script src="buddy.js?v=10"></script>
 <script src="fx.js?v=7"></script>
+<script>
+// PWA：注册离线缓存；能安装时显示「安装」按钮（iPhone 上提示从 Safari 分享菜单添加）
+if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+(function () {
+  const b = document.getElementById("installBtn"); let ev = null;
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ev = e; b.hidden = false; });
+  if (!standalone && /iPhone|iPad/.test(navigator.userAgent)) b.hidden = false;
+  b.onclick = async () => {
+    if (ev) { ev.prompt(); const r = await ev.userChoice; if (r.outcome === "accepted") b.hidden = true; ev = null; }
+    else window.JD_UI && window.JD_UI.toast("在 Safari 里点「分享」→「添加到主屏幕」，就能像 App 一样打开", "download");
+  };
+  addEventListener("appinstalled", () => { b.hidden = true; window.JD_UI && window.JD_UI.toast("已安装到桌面", "check"); });
+  // 桌面快捷方式 ?mode=explore|meet|buddy
+  const m = new URLSearchParams(location.search).get("mode");
+  if (m && window.JD_SET_MODE && ["explore", "meet", "buddy"].includes(m)) window.JD_SET_MODE(m, true);
+})();
+</script>
 </body>
 </html>
