@@ -151,8 +151,27 @@ ${Object.entries(TYPES).map(([k, v]) => `   - ${k}：${v.label}，types="${v.typ
  "tasks": [{"id": 打卡点id, "task": 现场就能完成的小任务(≤30字，要具体、好玩、安全，和这个地方的特色有关), "why": 为什么选这里(≤30字，可引用评分、人均、偏好)}]}
 任务不要涉及喝酒、花大钱或打扰他人，不要假设店家会提供道具或服务，理由里不要提到给定偏好以外的人群（比如没人带娃就不要说“亲子”）。有人带娃时任务要适合小朋友；有人想拍照时多安排拍照任务。只输出 JSON。`;
 
-  const PREF_AVOID = { nospicy: "川菜|湘菜|湖南|麻辣|火锅|串串|冒菜", kid: "酒吧|KTV|网吧|密室", nodrink: "酒吧|酒馆|精酿" };
   const OUTDOOR = "公园|广场|海滩|滨海|步道|绿道|山";
+
+  /* 编排（网页里改偏好后也直接调用它在本地重排，不再联网）
+   * 硬约束：偏好要避开的类型、下雨避开户外；选不出时按“下雨 → 偏好（后提到的先放宽）”逐个放宽并记下来
+   * 软目标：照顾到偏好的地点加分（quest.js serves） */
+  function plan(Q, area, intent, weather) {
+    const rain = !!(weather && /雨|雪|雷/.test(weather.weather));
+    const ids = intent.prefs.map((p) => p.pref);
+    const hard = [...[...new Set(ids)].filter((id) => Q.PREF[id] && Q.PREF[id].avoid).map((id) => ({ key: id, re: Q.PREF[id].avoid, label: Q.PREF[id].label }))];
+    if (rain) hard.unshift({ key: "rain", re: OUTDOOR, label: "下雨避开户外" });
+    const relaxed = [];
+    let cons = hard.slice(), quest = null;
+    for (;;) {
+      quest = Q.buildQuest(area, { hour: intent.hour, budget: intent.budget, prefs: ids, avoid: cons.map((c) => c.re), noAlcohol: ids.includes("nodrink") || ids.includes("kid") });
+      if (quest || !cons.length) break;
+      const drop = cons.find((c) => c.key === "rain") || cons[cons.length - 1];
+      relaxed.push(drop.label); cons = cons.filter((c) => c !== drop);
+    }
+    if (!quest) return null;
+    return Object.assign(quest, { avoid: cons.map((c) => c.re), relaxed, rain });
+  }
 
   /* 运行整条链路
    * opts: { nl, Q, tools, chat (可空，空则全部走规则/模板), areas (规则解析用的片区名单), city, onStep(step) }
@@ -233,16 +252,14 @@ ${Object.entries(TYPES).map(([k, v]) => `   - ${k}：${v.label}，types="${v.typ
     const seen = new Set(), pois = [];
     for (const l of Object.values(got.cats)) for (const p of l) if (!seen.has(p.id)) { seen.add(p.id); pois.push(p); }
     const area = { name: got.geo.name, lng: got.geo.lng, lat: got.geo.lat, pois, snapshot: got.geo.snapshot || "" };
-    const rain = got.weather && /雨|雪|雷/.test(got.weather.weather);
-    const avoid = [...new Set(intent.prefs.map((p) => PREF_AVOID[p.pref]).filter(Boolean))];
-    if (rain) avoid.push(OUTDOOR);
-    let quest = Q.buildQuest(area, { hour: intent.hour, budget: intent.budget, avoid, noAlcohol: intent.prefs.some((p) => p.pref === "nodrink" || p.pref === "kid") });
-    if (!quest && avoid.length) { line("plan", "限制太多选不出，放宽偏好过滤后重试"); quest = Q.buildQuest(area, { hour: intent.hour, budget: intent.budget }); }
+    const quest = plan(Q, area, intent, got.weather);
     if (!quest) { step("plan", { status: "fail" }); throw new Error("这个片区可玩的点太少，换个片区试试"); }
-    quest.avoid = avoid; quest.rain = rain;
+    const rain = quest.rain, avoid = quest.avoid;
+    if (quest.relaxed.length) line("plan", "条件太多选不出，放宽了：" + quest.relaxed.join("、"));
     line("plan", `候选 ${pois.length} 个 → 合格 ${quest.pool} 个 → 两队各 ${quest.teams[0].stops.length} 站，步行 ${quest.teams[0].m} / ${quest.teams[1].m} 米，均衡度 ${quest.balance}`);
     if (rain) line("plan", "天气有雨：已避开公园、广场等户外点");
-    if (avoid.length && !rain) line("plan", "按偏好避开：" + avoid.join("|").split("|").slice(0, 6).join("、"));
+    if (avoid.length) line("plan", "按偏好避开：" + avoid.filter((a) => a !== OUTDOOR).join("|").split("|").filter(Boolean).slice(0, 6).join("、"));
+    if (intent.prefs.length) line("plan", "照顾偏好：" + [...new Set(intent.prefs.map((p) => p.pref))].map((id) => Q.PREF[id].label).join("、") + " —— 合适的地点加分，分队时把人分到合适的一队");
     step("plan", { status: "done" });
 
     // ④ 创作
@@ -273,5 +290,5 @@ ${Object.entries(TYPES).map(([k, v]) => `   - ${k}：${v.label}，types="${v.typ
     return { intent, area, weather: got.weather, quest, story, steps, llm, live: !!tools.live };
   }
 
-  return { run, openaiChat, restTools, snapshotTools, TOOL_SCHEMAS, TYPES };
+  return { run, plan, openaiChat, restTools, snapshotTools, TOOL_SCHEMAS, TYPES };
 });

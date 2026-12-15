@@ -15,7 +15,7 @@
 <script>if(localStorage.getItem("jd_motion")==="calm")document.documentElement.classList.add("calm")</script>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <!-- 图标 -->
@@ -210,7 +210,7 @@
       <ol class="xsteps" id="xSteps"></ol>
     </section>
     <section class="card" id="xTeamCard" hidden>
-      <div class="step-head"><span class="num">3</span><div><h2>分队与出发地</h2><p>到集合点的路程也要公平</p></div></div>
+      <div class="step-head"><span class="num">3</span><div><h2>分队与出发地</h2><p>按每个人的偏好分队；点「改」调整偏好，路线会重排</p></div></div>
       <div class="xteams" id="xTeams"></div>
       <p class="xfair" id="xFair"></p>
     </section>
@@ -251,6 +251,7 @@
     <div class="card xquest" id="xQuestCard" hidden>
       <div class="res-head"><div><span class="eyebrow">AI 生成的探索赛</span><h2 id="xTitle"></h2><p id="xIntro"></p></div></div>
       <div class="xmeta" id="xMeta"></div>
+      <div class="xcare" id="xCare"></div>
       <div class="xroutes" id="xRoutes"></div>
       <p class="xfinish" id="xFinishTask"></p>
     </div>
@@ -406,10 +407,10 @@
 <script src="algo.js?v=10"></script>
 <script src="amap.js?v=8"></script>
 <script src="explore_data.js?v=1"></script>
-<script src="quest.js?v=1"></script>
-<script src="ai.js?v=2"></script>
+<script src="quest.js?v=2"></script>
+<script src="ai.js?v=3"></script>
 <script src="app.js?v=8"></script>
-<script src="explore.js?v=1"></script>
+<script src="explore.js?v=2"></script>
 <script src="buddy.js?v=10"></script>
 <script src="fx.js?v=7"></script>
 <script>

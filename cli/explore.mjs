@@ -60,6 +60,15 @@ try {
     console.log(`\n${R.story.teamNames[i]}：步行 ${t.m} 米 · 约 ${t.total} 分钟`);
     t.stops.forEach((p, j) => { const s = R.story.tasks[p.id]; console.log(`  ${j + 1}. ${p.name}（${Q.CAT[p.cat]} · ${p.rating ?? "-"}分${p.cost ? " · ¥" + p.cost : ""}）\n     任务：${s.task}${s.ai ? "" : "（模板）"}\n     理由：${s.why}`); });
   });
+  // 照顾每个人：按偏好分队并逐条检查（与网页同一套规则）
+  const it = R.intent, names = ["我", ...it.names.filter((n) => n !== "我")];
+  while (names.length < it.people) names.push("同伴" + names.length);
+  const people = names.slice(0, it.people).map((n) => ({ name: n, prefs: [...new Set(it.prefs.filter((p) => p.who === n || (n === "我" && !names.includes(p.who))).map((p) => p.pref))] }));
+  const teams = Q.assignTeams(people, q, it.budget), care = Q.careReport(teams, q, it.budget);
+  console.log(`\n照顾每个人 ${care.ok}/${care.total}${q.relaxed.length ? "（放宽了：" + q.relaxed.join("、") + "）" : ""}`);
+  teams.forEach((t, i) => console.log(`  ${R.story.teamNames[i]}：${t.map((p) => p.name).join("、")}`));
+  care.items.forEach((x) => console.log(`  ${x.ok ? "✓" : "✗"} ${x.who} ${x.label}：${x.note}`));
+  R.care = { teams: teams.map((t) => t.map((p) => p.name)), ...care };
   console.log(`\n用时 ${((Date.now() - t0) / 1000).toFixed(1)} 秒 · 高德调用 ${LOG.length} 次（成功 ${LOG.filter((e) => e.status === "成功" || !e.live).length}）· 大模型 ${R.llm.calls} 次 / ${R.llm.tokens} tokens`);
   mkdirSync(join(here, "out"), { recursive: true });
   const slim = (p) => ({ id: p.id, name: p.name, cat: p.cat, type: p.type, lng: p.lng, lat: p.lat, rating: p.rating, cost: p.cost, open: p.open });
@@ -67,6 +76,6 @@ try {
   writeFileSync(file, JSON.stringify({ nl, time: new Date().toISOString(), city: opt("--city", "深圳"), live: R.live, intent: R.intent, weather: R.weather,
     steps: R.steps.map(({ id, title, by, status, lines }) => ({ id, title, by, status, lines })),
     quest: { start: slim(q.start), finish: slim(q.finish), balance: q.balance, pool: q.pool, avoid: q.avoid, rain: q.rain, teams: q.teams.map((t) => ({ m: t.m, walk: t.walk, total: t.total, stops: t.stops.map(slim) })) },
-    story: R.story, llm: R.llm, candidates: R.area.pois.length, log: LOG }, null, 1));
+    story: R.story, care: R.care, llm: R.llm, candidates: R.area.pois.length, log: LOG }, null, 1));
   console.log("已保存 " + file.replace(join(here, ".."), "聚点"));
 } catch (e) { console.error("\n失败：" + e.message); process.exit(1); }

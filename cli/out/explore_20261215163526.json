@@ -1,0 +1,515 @@
+{
+ "nl": "6个人周五晚上去蛇口海上世界，人均120，小雅带娃，阿杰不喝酒，Momo想安静聊天，小周想省钱",
+ "time": "2026-12-15T16:35:26.547Z",
+ "city": "深圳",
+ "live": true,
+ "intent": {
+  "people": 6,
+  "area": "蛇口海上世界",
+  "city": "",
+  "hour": 18,
+  "budget": 120,
+  "vibe": "",
+  "names": [
+   "小雅",
+   "阿杰",
+   "Momo",
+   "小周"
+  ],
+  "prefs": [
+   {
+    "who": "小雅",
+    "pref": "kid"
+   },
+   {
+    "who": "阿杰",
+    "pref": "nodrink"
+   },
+   {
+    "who": "Momo",
+    "pref": "quiet"
+   },
+   {
+    "who": "小周",
+    "pref": "budget"
+   }
+  ]
+ },
+ "weather": {
+  "weather": "阴",
+  "temp": 19,
+  "wind": "北风≤3级",
+  "humidity": 75,
+  "time": "2026-12-16 00:30:20"
+ },
+ "steps": [
+  {
+   "id": "parse",
+   "title": "理解需求",
+   "by": "大模型",
+   "status": "done",
+   "lines": [
+    "qwen-plus · 5086 ms · 383 tokens",
+    "6 人 · 蛇口海上世界 · 18 点 · 人均 ¥120 · 小雅带娃、阿杰不喝酒、Momo想安静聊天、小周想省钱"
+   ]
+  },
+  {
+   "id": "gather",
+   "title": "调用高德取数",
+   "by": "大模型 + 高德工具",
+   "status": "done",
+   "lines": [
+    "maps_text_search「蛇口海上世界」→ 海上世界 113.9178,22.4823",
+    "maps_around_search 景点 → 50 个",
+    "maps_around_search 咖啡甜品 → 50 个",
+    "maps_around_search 玩乐 → 50 个",
+    "maps_around_search 逛逛 → 21 个",
+    "maps_around_search 美食 → 50 个",
+    "maps_weather → 阴 19℃",
+    "AI 小结：适合：景点丰富、咖啡美食多，人均预算内可覆盖，天气适宜傍晚出发。"
+   ]
+  },
+  {
+   "id": "plan",
+   "title": "算法编排路线",
+   "by": "聚点算法",
+   "status": "done",
+   "lines": [
+    "候选 209 个 → 合格 14 个 → 两队各 3 站，步行 2120 / 2101 米，均衡度 99",
+    "按偏好避开：酒吧、KTV、网吧、密室、酒馆、酒吧",
+    "照顾偏好：带娃、不喝酒、想安静聊天、想省钱 —— 合适的地点加分，分队时把人分到合适的一队"
+   ]
+  },
+  {
+   "id": "story",
+   "title": "AI 写任务卡",
+   "by": "大模型",
+   "status": "done",
+   "lines": [
+    "qwen-plus · 13805 ms · 7 张任务卡"
+   ]
+  }
+ ],
+ "quest": {
+  "start": {
+   "id": "B0L13D5IBH",
+   "name": "海上世界音乐喷泉",
+   "cat": "sight",
+   "type": "风景名胜",
+   "lng": 113.916898,
+   "lat": 22.482923,
+   "rating": 4.4,
+   "cost": null,
+   "open": "24小时营业"
+  },
+  "finish": {
+   "id": "B0LRZ72OB6",
+   "name": "久邻JOOIN·家常小馆(海上世界店)",
+   "cat": "food",
+   "type": "中餐厅",
+   "lng": 113.915988,
+   "lat": 22.482186,
+   "rating": 4.5,
+   "cost": 63,
+   "open": "11:00-21:30"
+  },
+  "balance": 99,
+  "pool": 14,
+  "avoid": [
+   "酒吧|KTV|网吧|密室|酒馆",
+   "酒吧|酒馆|精酿"
+  ],
+  "rain": false,
+  "teams": [
+   {
+    "m": 2120,
+    "walk": 28,
+    "total": 103,
+    "stops": [
+     {
+      "id": "B0JA7A09JA",
+      "name": "不止面包(水产楼店)",
+      "cat": "cafe",
+      "type": "糕饼店",
+      "lng": 113.921447,
+      "lat": 22.486797,
+      "rating": 4.6,
+      "cost": 29,
+      "open": "07:30-22:30"
+     },
+     {
+      "id": "B02F391P8D",
+      "name": "正在生活(意库店)",
+      "cat": "cafe",
+      "type": "咖啡厅",
+      "lng": 113.917346,
+      "lat": 22.487087,
+      "rating": 4.5,
+      "cost": 31,
+      "open": "08:00-20:00"
+     },
+     {
+      "id": "B0K6XM3FNE",
+      "name": "PETITREE",
+      "cat": "sight",
+      "type": "博物馆",
+      "lng": 113.917512,
+      "lat": 22.486739,
+      "rating": null,
+      "cost": null,
+      "open": "11:00-19:00"
+     }
+    ]
+   },
+   {
+    "m": 2101,
+    "walk": 29,
+    "total": 104,
+    "stops": [
+     {
+      "id": "B0LU2ZO9UT",
+      "name": "WAVVECOFFEE",
+      "cat": "cafe",
+      "type": "咖啡厅",
+      "lng": 113.917275,
+      "lat": 22.486375,
+      "rating": 4.6,
+      "cost": 28,
+      "open": "08:00-22:00"
+     },
+     {
+      "id": "B0FFGMCFSC",
+      "name": "女娲滨海公园",
+      "cat": "sight",
+      "type": "公园",
+      "lng": 113.919047,
+      "lat": 22.479988,
+      "rating": 4.6,
+      "cost": null,
+      "open": "06:00-23:00"
+     },
+     {
+      "id": "B0K3NLNEP4",
+      "name": "浮流咖啡",
+      "cat": "cafe",
+      "type": "咖啡厅",
+      "lng": 113.91744,
+      "lat": 22.479582,
+      "rating": 4.6,
+      "cost": 27,
+      "open": "10:00-23:00"
+     }
+    ]
+   }
+  ]
+ },
+ "story": {
+  "title": "海上世界亲子漫游",
+  "intro": "阴凉舒适，正适合带娃逛遍海上世界文艺角落与滨海风光。",
+  "teamNames": [
+   "海浪队",
+   "云朵队"
+  ],
+  "tasks": {
+   "B0JA7A09JA": {
+    "task": "每人选1款小面包，用手机拍一张‘萌娃手握面包’特写（可举高/放头顶）",
+    "why": "4.6分高分西点店，造型可爱、色彩明快，娃喜欢，拍照出片",
+    "ai": true
+   },
+   "B02F391P8D": {
+    "task": "在窗边座位用手机连拍3张‘咖啡杯+窗外绿植’同框照，挑1张发朋友圈配文‘正在生活",
+    "why": "4.5分甜品咖啡空间，光影柔和，安静适合聊天，人均亲民",
+    "ai": true
+   },
+   "B0K6XM3FNE": {
+    "task": "在入口处和‘PETITREE’立体字合影，娃比耶，大人单手举娃或牵手蹲拍",
+    "why": "海上世界少有的免费科教博物馆，建筑有设计感，适合亲子停留",
+    "ai": true
+   },
+   "B0LU2ZO9UT": {
+    "task": "用手机拍一组‘咖啡杯+海面倒影’静物照（杯子放窗台/栏杆，对焦杯沿）",
+    "why": "4.6分高口碑咖啡馆，靠海落地窗视野好，安静不嘈杂",
+    "ai": true
+   },
+   "B0FFGMCFSC": {
+    "task": "在观海栈道找3种不同形状的落叶/小石子，摆成笑脸图案并合影",
+    "why": "4.6分滨海公园，免费开阔，阴天更显宁静，适合慢走闲聊",
+    "ai": true
+   },
+   "B0K3NLNEP4": {
+    "task": "在店外招牌下拍一张‘浮流’二字创意合影（如手指框住字、侧身遮挡一半）",
+    "why": "4.6分高分咖啡馆，门头简洁有质感，拍照友好，人均27元实惠",
+    "ai": true
+   },
+   "B0LRZ72OB6": {
+    "task": "不进店，在门口看菜单拍照并圈出1道＜40元的粤菜名，发群打卡",
+    "why": "4.5分粤菜馆，价格偏高但菜单清晰，满足省钱需求且不破预算",
+    "ai": true
+   }
+  }
+ },
+ "care": {
+  "teams": [
+   [
+    "我",
+    "阿杰",
+    "同伴5"
+   ],
+   [
+    "小雅",
+    "Momo",
+    "小周"
+   ]
+  ],
+  "items": [
+   {
+    "who": "阿杰",
+    "pref": "nodrink",
+    "label": "不喝酒",
+    "ic": "🥤",
+    "team": 0,
+    "ok": true,
+    "note": "路线上没有酒吧"
+   },
+   {
+    "who": "小雅",
+    "pref": "kid",
+    "label": "带娃",
+    "ic": "🧒",
+    "team": 1,
+    "ok": true,
+    "note": "「女娲滨海公园」适合孩子，步行较短"
+   },
+   {
+    "who": "Momo",
+    "pref": "quiet",
+    "label": "想安静聊天",
+    "ic": "☕",
+    "team": 1,
+    "ok": true,
+    "note": "「WAVVECOFFEE」「浮流咖啡」可以坐下来聊天"
+   },
+   {
+    "who": "小周",
+    "pref": "budget",
+    "label": "想省钱",
+    "ic": "💰",
+    "team": 1,
+    "ok": true,
+    "note": "全程人均约 ¥118，在预算 ¥120 内"
+   }
+  ],
+  "ok": 4,
+  "total": 4
+ },
+ "llm": {
+  "calls": 6,
+  "tokens": 7861,
+  "ms": 32414,
+  "model": "qwen-plus"
+ },
+ "candidates": 209,
+ "log": [
+  {
+   "t": "00:34:41",
+   "kind": "maps_text_search",
+   "api": "/v5/place/text",
+   "mcp": "maps_text_search",
+   "params": {
+    "keywords": "蛇口海上世界",
+    "region": "深圳",
+    "city_limit": "true",
+    "page_size": 5
+   },
+   "status": "成功",
+   "ms": 2039,
+   "n": 5,
+   "live": true
+  },
+  {
+   "t": "00:34:52",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "110000|140100|140200|140400|140500|140600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1830,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:34:54",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "110000|140100|140200|140400|140500|140600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1880,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:34:56",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "050500|050800|050900",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1926,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:34:58",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "050500|050800|050900",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 2047,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:35:00",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "080300|080500|080600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1975,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:35:02",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "080300|080500|080600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1838,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:35:04",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "061205|060900|061000",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1845,
+   "n": 21,
+   "live": true
+  },
+  {
+   "t": "00:35:06",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "050100|050200|050300",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1937,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:35:08",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "113.917846,22.482264",
+    "radius": 1200,
+    "types": "050100|050200|050300",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 1914,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "00:35:11",
+   "kind": "maps_weather",
+   "api": "/v3/weather/weatherInfo",
+   "mcp": "maps_weather",
+   "params": {
+    "city": "440305",
+    "extensions": "base"
+   },
+   "status": "成功",
+   "ms": 1746,
+   "n": 1,
+   "live": true
+  }
+ ]
+}

@@ -85,6 +85,12 @@
    */
   function buildQuest(area, ctx = {}) {
     const hour = ctx.hour ?? 15, target = ctx.target || 2200, budget = ctx.budget || 150;
+    // 偏好加分：每有一个人的偏好被这个地点照顾到，+2.5
+    const prefs = ctx.prefs || [];
+    const qf = (p) => quality(p) + prefs.reduce((t, id) => t + (serves(p, id, budget) ? 2.5 : 0), 0);
+    // 终点餐厅：有人想省钱时，人均越低越好（每个想省钱的人：人均占预算的比例 × 8 扣分）
+    const thrifty = prefs.filter((id) => id === "budget").length;
+    const fq = (p) => quality(p) - thrifty * ((p.cost ?? budget * 0.6) / budget) * 8;
     const avoid = (ctx.avoid || []).filter(Boolean).map((s) => new RegExp(s));
     const ok = area.pois.filter((p) => eligible(p, { ...ctx, hour }) && !avoid.some((r) => r.test(p.type + p.name + (p.tag || ""))));
     const center = { lng: area.lng, lat: area.lat };
@@ -97,13 +103,13 @@
     const foods = area.pois.filter((p) => p.cat === "food" && !BAD.test(p.type + p.name) && !CHAIN.test(p.name) && (p.rating ?? 0) >= 4 &&
       (p.cost == null || p.cost <= budget * 1.3) && openAt(p.open, endHour) !== false && !avoid.some((r) => r.test(p.type + p.name + (p.tag || ""))) &&
       meters(p, center) < 1100)
-      .sort((a, b) => quality(b) - quality(a) - (meters(b, start) - meters(a, start)) / 800);
+      .sort((a, b) => fq(b) - fq(a) - (meters(b, start) - meters(a, start)) / 800);
     const finish = foods[0];
     if (!finish) return null;
     // 候选打卡点：去掉集合点、同品牌只留一家，按质量取前 14 个，类别尽量多样
     const seen = new Set([brand(start.name)]);
     const pool = [];
-    const byQ = ok.filter((p) => p.cat !== "food" && p.id !== start.id && meters(p, center) < 1100).sort((a, b) => quality(b) - quality(a));
+    const byQ = ok.filter((p) => p.cat !== "food" && p.id !== start.id && meters(p, center) < 1100).sort((a, b) => qf(b) - qf(a));
     const perCat = {};
     for (const p of byQ) {
       const b = brand(p.name);
@@ -117,7 +123,7 @@
     for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) for (let k = j + 1; k < pool.length; k++) {
       const s = [pool[i], pool[j], pool[k]], bo = bestOrder(start, s, finish);
       const cats = new Set(s.map((p) => p.cat)).size;
-      triples.push({ ids: [i, j, k], ...bo, q: s.reduce((t, p) => t + quality(p), 0) + cats * 3 - Math.abs(bo.m - target) / 250 });
+      triples.push({ ids: [i, j, k], ...bo, q: s.reduce((t, p) => t + qf(p), 0) + cats * 3 - Math.abs(bo.m - target) / 250 });
     }
     triples.sort((a, b) => b.q - a.q);
     const top = triples.slice(0, 160);
@@ -139,7 +145,7 @@
     return { start, finish, teams: [team(best.A), team(best.B)], balance: Math.round((1 - best.gap) * 100), pool: pool.length, hour, endHour };
   }
 
-  // 分队：按顺序交替，保证人数差 ≤ 1；有“带娃”等偏好的人尽量分到较短的一队（P2 会用到）
+  // 分队（无偏好时）：按顺序交替，保证人数差 ≤ 1
   function splitTeams(members) {
     const A = [], B = [];
     members.forEach((m, i) => (i % 2 ? B : A).push(m));
@@ -171,14 +177,80 @@
   }
 
   // ---------- 一句话需求 ----------
+  /* 偏好规则（「照顾每个人」）
+   *   avoid  全局避开（所有打卡点和终点都不选）
+   *   good   哪些地点“照顾到”这个偏好：选点时加分，分队时把人分到这类点多的一队
+   *   bad    同队路线里不该出现的地点（不全局排除，靠分队避开）
+   */
   const PREFS = [
-    { id: "nospicy", re: /不(能|吃|太能吃)?辣/, label: "不吃辣", avoid: "川菜|湘菜|湖南|麻辣|火锅|串串|冒菜" },
-    { id: "photo", re: /拍照|出片|摄影/, label: "想拍照" },
-    { id: "kid", re: /带娃|孩子|小朋友|宝宝/, label: "带娃", avoid: "酒吧|KTV|网吧" },
-    { id: "quiet", re: /安静|聊天|社恐|i人/, label: "想安静聊天" },
-    { id: "nodrink", re: /不喝酒|不能喝|戒酒/, label: "不喝酒", avoid: "酒吧" },
-    { id: "budget", re: /省钱|穷|学生/, label: "想省钱" }
+    { id: "nospicy", re: /不(能|吃|太能吃)?辣/, label: "不吃辣", ic: "🌶️", avoid: "川菜|湘菜|湖南|麻辣|火锅|串串|冒菜|重庆|贵州" },
+    { id: "photo", re: /拍照|出片|摄影/, label: "想拍照", ic: "📸", good: /景点|风景|公园|美术馆|展览|博物馆|步行街|特色商业街|广场|海滨|海滩|拍照|网红|打卡|出片|景观|文艺|艺术|古城|画廊/ },
+    { id: "kid", re: /带娃|孩子|小朋友|宝宝/, label: "带娃", ic: "🧒", avoid: "酒吧|KTV|网吧|密室|酒馆", good: /博物馆|图书馆|科技馆|公园|游乐|乐园|书店|甜品|糕饼|动物|亲子|儿童|绘本|手作/ },
+    { id: "quiet", re: /安静|聊天|社恐|i人/, label: "想安静聊天", ic: "☕", good: /咖啡|书店|图书馆|美术馆|茶|书房|展览|博物馆|画廊/, bad: /KTV|酒吧|游戏厅|电玩|网吧|剧场|电影院|游乐/ },
+    { id: "nodrink", re: /不喝酒|不能喝|戒酒/, label: "不喝酒", ic: "🥤", avoid: "酒吧|酒馆|精酿" },
+    { id: "budget", re: /省钱|穷|学生/, label: "想省钱", ic: "💰" }
   ];
+  const PREF = Object.fromEntries(PREFS.map((p) => [p.id, p]));
+  const txt = (p) => p.type + p.name + (p.tag || "");
+  // 某个地点照顾到了哪个偏好
+  function serves(p, prefId, budget = 150) {
+    const r = PREF[prefId]; if (!r) return false;
+    if (prefId === "budget") return p.cost == null ? p.cat === "sight" : p.cost <= budget * 0.3;
+    if (prefId === "photo" && p.cat === "sight") return true;
+    return !!(r.good && r.good.test(txt(p)));
+  }
+  const avoidOf = (prefIds) => [...new Set(prefIds.map((id) => PREF[id] && PREF[id].avoid).filter(Boolean))];
+
+  /* 检查一个人的偏好在他所在的队伍里有没有被照顾到
+   * 返回 { ok, note }：note 说明在哪里照顾到了，或为什么没照顾到 */
+  function checkPref(prefId, team, other, quest, budget = 150) {
+    const stops = team.stops, all = [...stops, quest.finish], names = (l) => l.map((p) => "「" + p.name + "」").join("");
+    const good = stops.filter((p) => serves(p, prefId, budget));
+    switch (prefId) {
+      case "nospicy": { const bad = all.filter((p) => new RegExp(PREF.nospicy.avoid).test(txt(p))); return bad.length ? { ok: false, note: names(bad) + "可能偏辣" } : { ok: true, note: `终点${names([quest.finish])}不是辣菜` }; }
+      case "nodrink": { const bad = all.filter((p) => /酒吧|酒馆|精酿/.test(txt(p))); return bad.length ? { ok: false, note: names(bad) + "是酒吧" } : { ok: true, note: "路线上没有酒吧" }; }
+      case "photo": return good.length >= 2 ? { ok: true, note: `${names(good)}适合拍照` } : { ok: false, note: good.length ? `只有${names(good)}适合拍照` : "这条路线出片的地方少" };
+      case "kid": {
+        const shorter = team.walk <= other.walk + 3;
+        if (good.length && shorter) return { ok: true, note: `${names(good.slice(0, 2))}适合孩子，步行${team.walk === other.walk ? "和另一队一样" : "较短"}` };
+        return { ok: false, note: good.length ? "步行比另一队长" : "路线上没有特别适合孩子的地方" };
+      }
+      case "quiet": {
+        const bad = stops.filter((p) => PREF.quiet.bad.test(txt(p)));
+        if (good.length && !bad.length) return { ok: true, note: `${names(good.slice(0, 2))}可以坐下来聊天` };
+        return { ok: false, note: bad.length ? names(bad) + "比较吵" : "路线上没有能安静坐下的地方" };
+      }
+      case "budget": { const sum = all.reduce((t, p) => t + (p.cost || 0), 0); return sum <= budget ? { ok: true, note: `全程人均约 ¥${sum}，在预算 ¥${budget} 内` } : { ok: false, note: `全程人均约 ¥${sum}，超出预算 ¥${budget}` }; }
+    }
+    return { ok: true, note: "" };
+  }
+
+  /* 分队：在人数差 ≤ 1 的所有分法里，选照顾到的偏好最多的一种（10 人以内穷举）；
+   * 同分时尽量保持原来的顺序（第一个人在一队）。people: [{ name, prefs: [id] }] */
+  function assignTeams(people, quest, budget = 150) {
+    const n = people.length, [T0, T1] = quest.teams;
+    const sat = people.map((p) => [0, 1].map((ti) => p.prefs.filter((id) => checkPref(id, ti ? T1 : T0, ti ? T0 : T1, quest, budget).ok).length));
+    let best = null;
+    for (let mask = 0; mask < 1 << n; mask++) {
+      if (mask & 1) continue; // 第一个人固定在一队，避免镜像重复
+      const k = people.filter((_, i) => mask >> i & 1).length;
+      if (Math.abs(n - 2 * k) > 1) continue;
+      let sc = 0, moved = 0;
+      people.forEach((_, i) => { const ti = mask >> i & 1; sc += sat[i][ti]; if (ti !== i % 2) moved++; });
+      const v = sc * 100 - moved;
+      if (!best || v > best.v) best = { v, mask };
+    }
+    const teams = [[], []];
+    people.forEach((p, i) => teams[best.mask >> i & 1].push(p));
+    return teams;
+  }
+
+  // 照顾报告：每个人的每个偏好是否被照顾到
+  function careReport(teams, quest, budget = 150) {
+    const out = [];
+    teams.forEach((ms, ti) => ms.forEach((m) => m.prefs.forEach((id) => out.push({ who: m.name, pref: id, label: PREF[id].label, ic: PREF[id].ic, team: ti, ...checkPref(id, quest.teams[ti], quest.teams[1 - ti], quest, budget) }))));
+    return { items: out, ok: out.filter((x) => x.ok).length, total: out.length };
+  }
   const CN = { 一: 1, 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
   function parseNL(t, areas = []) {
     const out = { people: 4, names: [], area: "", hour: 14, budget: 150, prefs: [], vibe: "" };
@@ -221,5 +293,5 @@
     return { title: str(o.title, 20), intro: str(o.intro, 90), teamNames: Array.isArray(o.teamNames) ? o.teamNames.slice(0, 2).map((x) => str(x, 8)) : [], tasks };
   }
 
-  return { meters, walkMin, merc, toPx, openAt, eligible, quality, buildQuest, splitTeams, taskFor, checkIn, along, parseNL, sanitizeIntent, sanitizeStory, PREFS, CAT, DWELL };
+  return { meters, walkMin, merc, toPx, openAt, eligible, quality, buildQuest, splitTeams, serves, checkPref, assignTeams, careReport, avoidOf, PREF, taskFor, checkIn, along, parseNL, sanitizeIntent, sanitizeStory, PREFS, CAT, DWELL };
 });

@@ -18,7 +18,7 @@
   const cfg = () => JSON.parse(localStorage.getItem("jd_cfg") || "{}");
   const hasLLM = () => !!cfg().llmKey, hasWeb = () => !!cfg().webKey;
 
-  const S = { R: null, busy: false, teams: [[], []], origins: {}, race: null, ready: false };
+  const S = { R: null, busy: false, teams: [[], []], people: [], care: { items: [], ok: 0, total: 0 }, origins: {}, race: null, ready: false };
 
   // ---------- 调用日志：写进「实验室 → 调用日志」 ----------
   const KIND = { maps_geo: "geocode", maps_around_search: "around", maps_weather: "weather" };
@@ -89,28 +89,64 @@
     const names = ["我", ...it.names.filter((n) => n !== "我")];
     const filler = ["阿杰", "小雨", "大熊", "Momo", "小周", "安安", "老K", "七七", "豆豆"];
     while (names.length < it.people) names.push(filler.find((n) => !names.includes(n)));
-    const people = names.slice(0, it.people).map((n, i) => ({ name: n, prefs: it.prefs.filter((p) => p.who === n).map((p) => p.pref) }));
-    // 带娃的人优先分到步行更短的一队
-    const [A0, B0] = Q.splitTeams(people);
-    const shortIdx = S.R.quest.teams[0].m <= S.R.quest.teams[1].m ? 0 : 1;
-    const kidInB = B0.some((p) => p.prefs.includes("kid")), kidInA = A0.some((p) => p.prefs.includes("kid"));
-    S.teams = (kidInB && !kidInA && shortIdx === 0) || (kidInA && !kidInB && shortIdx === 1) ? [B0, A0] : [A0, B0];
+    // “有人想拍照”“大家都想拍照”这类没点名的偏好：算在“我”头上
+    const named = new Set(names);
+    S.people = names.slice(0, it.people).map((n) => ({ name: n, prefs: [...new Set(it.prefs.filter((p) => p.who === n || (n === "我" && !named.has(p.who))).map((p) => p.pref))] }));
+    regroup();
     // 默认出发地：离集合点由近到远错开分配（用户可改）
     const near = D.PLACES.slice().sort((a, b) => Q.meters(a, S.R.quest.start) - Q.meters(b, S.R.quest.start)).slice(0, 10);
-    people.forEach((p, i) => { if (!S.origins[p.name]) S.origins[p.name] = near[(i * 2 + 1) % near.length].name; });
+    S.people.forEach((p, i) => { if (!S.origins[p.name]) S.origins[p.name] = near[(i * 2 + 1) % near.length].name; });
+  }
+  // 按偏好分队，并算照顾报告
+  function regroup() {
+    S.teams = Q.assignTeams(S.people, S.R.quest, S.R.intent.budget);
+    S.care = Q.careReport(S.teams, S.R.quest, S.R.intent.budget);
+  }
+  // 改了偏好：在本地重新编排（不再调用高德和大模型）；新出现的地点用任务模板
+  function replanLocal() {
+    const R = S.R;
+    R.intent.prefs = S.people.flatMap((p) => p.prefs.map((id) => ({ who: p.name, pref: id })));
+    const q = AI.plan(Q, R.area, R.intent, R.weather);
+    if (!q) return toast("这些偏好在这个片区凑不齐，换个片区试试", "x");
+    const before = new Set(R.quest.teams.flatMap((t) => t.stops.map((p) => p.id)).concat(R.quest.finish.id));
+    R.quest = q;
+    let fresh = 0;
+    [...q.teams.flatMap((t) => t.stops), q.finish].forEach((p, i) => { if (!R.story.tasks[p.id]) { fresh++; R.story.tasks[p.id] = { task: Q.taskFor(p, i), why: p.rating ? `高德评分 ${p.rating}${p.cost ? "，人均 ¥" + p.cost : ""}` : Q.CAT[p.cat], ai: false }; } });
+    const changed = [...q.teams.flatMap((t) => t.stops), q.finish].filter((p) => !before.has(p.id)).length;
+    regroup(); renderResult();
+    toast(changed ? `已按新偏好重排：换了 ${changed} 个地点${fresh && S.R.llm.calls ? "（新地点用模板任务，点「重新规划」可让 AI 重写）" : ""}` : "已按新偏好重新分队，路线不用变", "check");
   }
   function renderTeams() {
     const q = S.R.quest, hour = S.R.intent.hour;
     const all = S.teams.flat();
     const mins = all.map((p) => A.estMinutes(D.PLACES.find((x) => x.name === S.origins[p.name]) || D.PLACES[0], q.start, "transit", hour));
     const mx = Math.max(...mins), mn = Math.min(...mins);
+    const careOf = (name, id) => S.care.items.find((x) => x.who === name && x.pref === id);
     $("#xTeams").innerHTML = S.teams.map((t, ti) => `<div class="xt" style="--tc:${TEAM[ti].c};--ts:${TEAM[ti].soft}">
       <div class="xt-h"><b>${esc(S.R.story.teamNames[ti])}</b><span>${t.length} 人 · 步行 ${(q.teams[ti].m / 1000).toFixed(1)} km</span></div>
-      ${t.map((p) => { const k = all.indexOf(p); return `<div class="xm"><span class="xm-av">${esc(p.name.slice(-1))}</span><div class="xm-t"><b>${esc(p.name)}${p.prefs.map((x) => `<em>${esc((Q.PREFS.find((y) => y.id === x) || {}).label)}</em>`).join("")}</b>
-        <label>从 <select data-who="${esc(p.name)}">${D.PLACES.map((x) => `<option${x.name === S.origins[p.name] ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select> 出发</label></div>
+      ${t.map((p) => { const k = all.indexOf(p); return `<div class="xm" data-who="${esc(p.name)}"><span class="xm-av">${esc(p.name.slice(-1))}</span><div class="xm-t"><b>${esc(p.name)}${p.prefs.map((x) => { const c = careOf(p.name, x); return `<em class="${c && c.ok ? "ok" : "no"}" title="${esc(c ? c.note : "")}">${Q.PREF[x].ic} ${esc(Q.PREF[x].label)}${c && c.ok ? " ✓" : ""}</em>`; }).join("")}<button class="xm-edit" aria-label="改偏好">${p.prefs.length ? "改" : "+ 偏好"}</button></b>
+        <label>从 <select data-who="${esc(p.name)}">${D.PLACES.map((x) => `<option${x.name === S.origins[p.name] ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select> 出发</label>
+        <div class="xm-prefs" hidden>${Q.PREFS.map((x) => `<button data-p="${x.id}" class="${p.prefs.includes(x.id) ? "on" : ""}">${x.ic} ${esc(x.label)}</button>`).join("")}</div></div>
         <span class="xm-min${mins[k] === mx && mx - mn > 20 ? " far" : ""}">${mins[k]}<small>分钟</small></span></div>`; }).join("")}</div>`).join("");
     $("#xFair").innerHTML = `到集合点「${esc(q.start.name)}」：最远 <b>${mx}</b> 分钟，最快最慢差 <b>${mx - mn}</b> 分钟${mx > 60 ? " · 有人超过 1 小时，考虑换个片区" : " · 都在 1 小时内 ✓"}<small>示例估算（地铁公交），接入高德后用真实路线时间</small>`;
     $$("#xTeams select").forEach((s) => s.onchange = () => { S.origins[s.dataset.who] = s.value; renderTeams(); });
+    $$("#xTeams .xm-edit").forEach((b) => b.onclick = () => { const box = b.closest(".xm").querySelector(".xm-prefs"); box.hidden = !box.hidden; });
+    $$("#xTeams .xm-prefs button").forEach((b) => b.onclick = () => {
+      const who = b.closest(".xm").dataset.who, p = S.people.find((x) => x.name === who), id = b.dataset.p;
+      p.prefs = p.prefs.includes(id) ? p.prefs.filter((x) => x !== id) : [...p.prefs, id].slice(-2);
+      replanLocal();
+      const box = $(`#xTeams .xm[data-who="${CSS.escape(who)}"] .xm-prefs`); if (box) box.hidden = false;
+    });
+  }
+  // 照顾每个人：逐条说明谁的什么偏好、在哪里照顾到了；没照顾到的说明原因和取舍
+  function renderCare() {
+    const c = S.care, q = S.R.quest;
+    const el = $("#xCare");
+    if (!c.total) { el.innerHTML = `<div class="xc-h"><b>照顾每个人</b><span>还没有人提偏好 · 在左边「分队与出发地」里给每个人加 1–2 个</span></div>`; return; }
+    const pct = Math.round(c.ok / c.total * 100);
+    el.innerHTML = `<div class="xc-h"><b>照顾每个人</b><span class="xc-rate" style="--p:${pct}"><i></i><em>${c.ok}/${c.total}</em></span><span>${c.ok === c.total ? "每个人的讲究都照顾到了" : `有 ${c.total - c.ok} 条没照顾到，原因如下`}</span></div>
+      <ul>${c.items.map((x) => `<li class="${x.ok ? "ok" : "no"}" style="--tc:${TEAM[x.team].c}"><span class="xc-ic">${x.ic}</span><b>${esc(x.who)}</b><span class="xc-l">${esc(x.label)}</span><span class="xc-n">${x.ok ? "✓ " : "✗ "}${esc(x.note)}</span></li>`).join("")}</ul>
+      ${q.relaxed && q.relaxed.length ? `<p class="xc-relax">⚠️ 条件太多，片区里凑不齐，放宽了：${esc(q.relaxed.join("、"))}</p>` : ""}`;
   }
 
   // ---------- 结果 ----------
@@ -122,22 +158,30 @@
     $("#xIntro").textContent = st.intro;
     $("#xMeta").innerHTML = `${w ? `<span class="pill">${/雨/.test(w.weather) ? "🌧" : /晴/.test(w.weather) ? "☀️" : "⛅"} ${esc(w.weather)} ${w.temp}℃</span>` : ""}
       <span class="pill">🚩 集合 <b>${esc(q.start.name)}</b></span><span class="pill">🍽️ 终点 <b>${esc(q.finish.name)}</b>${q.finish.rating ? ` · ${q.finish.rating}分` : ""}${q.finish.cost ? ` · ¥${q.finish.cost}` : ""}</span>
-      <span class="pill">⚖️ 两队均衡度 <b>${q.balance}</b></span><span class="pill">${R.live ? "高德实时数据" : "高德实测快照 · " + esc(E.fetched)}</span>`;
+      <span class="pill">⚖️ 两队均衡度 <b>${q.balance}</b></span>${S.care.total ? `<span class="pill">💛 照顾到 <b>${S.care.ok}/${S.care.total}</b></span>` : ""}<span class="pill">${R.live ? "高德实时数据" : "高德实测快照 · " + esc(E.fetched)}</span>`;
     $("#xRoutes").innerHTML = q.teams.map((t, ti) => `<div class="xr" style="--tc:${TEAM[ti].c};--ts:${TEAM[ti].soft}">
-      <div class="xr-h"><span class="xr-dot"></span><b>${esc(st.teamNames[ti])}</b><small>${(t.m / 1000).toFixed(1)} km · 步行 ${t.walk} 分钟 · 全程约 ${Math.round(t.total / 5) * 5} 分钟</small></div>
-      <ol>${t.stops.map((p, i) => stopCard(p, i, t.legs[i])).join("")}
-        <li class="xr-end"><span class="xr-n">🍽️</span><div><b>${esc(q.finish.name)}</b><small>两队在这里会合 · 步行 ${t.legs[3]} 分钟</small></div></li></ol></div>`).join("");
+      <div class="xr-h"><span class="xr-dot"></span><b>${esc(st.teamNames[ti])}</b><small>${S.teams[ti].map((p) => esc(p.name)).join("、")} · ${(t.m / 1000).toFixed(1)} km · 步行 ${t.walk} 分钟 · 全程约 ${Math.round(t.total / 5) * 5} 分钟</small></div>
+      <ol>${t.stops.map((p, i) => stopCard(p, i, t.legs[i], ti)).join("")}
+        <li class="xr-end"><span class="xr-n">🍽️</span><div><b>${esc(q.finish.name)}</b><small>两队在这里会合 · 步行 ${t.legs[3]} 分钟</small>${careChips(q.finish, ti, true)}</div></li></ol></div>`).join("");
     $("#xFinishTask").innerHTML = `<b>终点任务</b>${esc(st.tasks[q.finish.id].task)}`;
-    renderTeams(); drawMap(R);
+    renderCare(); renderTeams(); drawMap(R);
     $$(".xr-ph img").forEach((im) => im.onerror = () => im.parentNode.classList.add("noimg"));
   }
-  function stopCard(p, i, leg) {
+  // 这个地点照顾到了本队哪些人的什么偏好
+  function careChips(p, ti, finish) {
+    const out = [];
+    for (const m of S.teams[ti]) for (const id of m.prefs) {
+      if (finish ? id === "nospicy" && !new RegExp(Q.PREF.nospicy.avoid).test(p.type + p.name + (p.tag || "")) : Q.serves(p, id, S.R.intent.budget)) out.push(`<span class="xr-care">${Q.PREF[id].ic} ${esc(m.name)}${esc(Q.PREF[id].label)}</span>`);
+    }
+    return out.length ? `<div class="xr-cares">${out.join("")}</div>` : "";
+  }
+  function stopCard(p, i, leg, ti) {
     const t = S.R.story.tasks[p.id];
     const img = p.photo ? p.photo.replace(/^http:/, "https:") : "";
     return `<li class="xr-s" style="--d:${i * 80}ms"><span class="xr-n">${i + 1}</span>
       <div class="xr-ph${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<i>${CAT_IC[p.cat] || "📍"}</i></div>
       <div class="xr-b"><b>${esc(p.name)}</b><small>${esc(Q.CAT[p.cat])} · ${p.rating ? p.rating + " 分" : "景点"}${p.cost ? " · ¥" + p.cost : ""} · 步行 ${leg} 分钟</small>
-      <p class="xr-task"><span>${t.ai ? "AI 任务" : "任务"}</span>${esc(t.task)}</p><p class="xr-why">${esc(t.why)}</p></div></li>`;
+      <p class="xr-task"><span>${t.ai ? "AI 任务" : "任务"}</span>${esc(t.task)}</p><p class="xr-why">${esc(t.why)}</p>${careChips(p, ti)}</div></li>`;
   }
 
   // ---------- 地图：高德静态底图 + SVG 叠加 ----------
@@ -319,8 +363,8 @@
     c.fillStyle = "rgba(255,255,255,.1)"; rr(c, 72, 1000, 936, 200, 36); c.fill();
     c.fillStyle = "#fff"; c.font = `700 32px ${F}`; c.fillText(`🍽️ 终点会合：${clip(c, q.finish.name, 700)}`, 108, 1066);
     c.font = `400 26px ${F}`; c.fillStyle = "rgba(255,255,255,.8)";
-    const care = R.intent.prefs.map((p) => `${p.who}${(Q.PREFS.find((x) => x.id === p.pref) || {}).label}`);
-    c.fillText(clip(c, care.length ? "照顾到了：" + care.join("、") : "6 个打卡点 · 全部来自高德实测数据", 860), 108, 1118);
+    const okc = S.care.items.filter((x) => x.ok).map((x) => `${x.who}${x.label}`);
+    c.fillText(clip(c, S.care.total ? `照顾到 ${S.care.ok}/${S.care.total}：` + okc.join("、") : "6 个打卡点 · 全部来自高德实测数据", 860), 108, 1118);
     c.fillText(clip(c, `${q.finish.rating ? "高德评分 " + q.finish.rating : ""}${q.finish.cost ? " · 人均 ¥" + q.finish.cost : ""}`, 860), 108, 1162);
     c.fillStyle = "rgba(255,255,255,.55)"; c.font = `400 24px ${F}`; c.fillText("聚点 · 把聚会变成一场城市探索 · 地点数据来自高德", 72, 1300);
     c.fillText(location.origin + location.pathname, 72, 1342);
