@@ -11,11 +11,11 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   const TXT = {
-    explore: ["按住说想怎么玩", "说完松手，AI 马上排两队路线", "比如：5个人周六下午在南头古城玩，小王不吃辣"],
-    meet: ["按住说聚会需求", "说完松手，马上找最公平的地方", "比如：周六晚上7点，5个人吃火锅，人均100"],
-    buddy: ["按住说想去哪", "说完松手，帮你找顺路的人", "比如：周六早上6点去梧桐山"],
+    explore: ["按住说想找什么", "比如：附近有什么好喝的咖啡", "附近有什么好喝的咖啡"],
+    meet: ["按住跟 AI 说", "说完松手，马上帮你排路线", "比如：5个人周六下午在南头古城玩，人均150"],
+    buddy: ["按住说想去哪", "比如：周六早上想去梧桐山爬山", "周六早上想去梧桐山爬山"],
   };
-  const SUB = { explore: "城市探索 · AI 分队打卡", meet: "聚会选点 · 每个人都不远", buddy: "找搭子 · 顺路一起出发" };
+  const SUB = { explore: "城市探索 · 附近好玩的地方", meet: "聚会选点 · 跟 AI 说说怎么聚", buddy: "找搭子 · 在地图上约人" };
 
   // ---------- 导航栏：手机上把功能切换移到底部 ----------
   const tabs = $(".modetabs"), tabsHome = tabs.parentNode, tabsNext = tabs.nextSibling;
@@ -28,47 +28,19 @@
   }
   mq.addEventListener("change", place); place();
 
-  // ---------- 示例（左）与键盘（右） ----------
-  let pi = 1;
-  function example() {
-    const m = mode();
-    if (m === "buddy") { const d = $$("#dests .dest-t"); if (d.length) { d[pi++ % d.length].click(); $("#dests").scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
-    const b = $$(m === "explore" ? "#xPresets .preset" : "#presets .preset");
-    if (b.length) { b[pi++ % b.length].click(); toast("换了一句示例，按住说话或点键盘改一改", "spark"); }
-  }
-  const curText = () => { const m = mode(); return m === "explore" ? $("#xNL").value : m === "meet" ? $("#nl").value : ""; };
+  // ---------- 左：每页一个快捷操作；右：键盘 ----------
+  const curText = () => "";
   function typing(on, prefill) {
     F.hidden = !on; M.hidden = on; document.body.classList.toggle("dk-typing", on);
     if (on) { IN.value = prefill != null ? prefill : curText(); IN.placeholder = TXT[mode()][2]; IN.focus(); IN.setSelectionRange(IN.value.length, IN.value.length); }
     sync();
   }
-  L.onclick = () => (F.hidden ? example() : typing(false));
+  L.onclick = () => (F.hidden ? window.JD_VIEWS && window.JD_VIEWS.left(mode()) : typing(false));
   R.onclick = () => (F.hidden ? typing(true) : F.requestSubmit());
   F.onsubmit = (e) => { e.preventDefault(); const t = IN.value.trim(); if (!t) return toast("先说一句你们想怎么玩", "spark"); IN.blur(); typing(false); submit(t); };
-  // 手机上点内容里的需求框，直接用底部键盘改
-  ["#xNL", "#nl"].forEach((s) => $(s).addEventListener("pointerdown", (e) => { if (!mq.matches) return; e.preventDefault(); typing(true, $(s).value); }));
 
   // ---------- 办理：把一句话交给当前功能 ----------
-  function submit(text) {
-    const m = mode();
-    if (m === "explore") {
-      $("#xNL").value = text; $$("#xPresets .preset").forEach((x) => x.classList.remove("on"));
-      window.JD_EXPLORE_UI && window.JD_EXPLORE_UI.go();
-    } else if (m === "meet") {
-      const nl = $("#nl"); nl.value = text; nl.dispatchEvent(new Event("input", { bubbles: true }));
-      setTimeout(() => $("#solveBtn").click(), 350);
-    } else {
-      const D = window.JD_DATA, d = D && D.DESTS.find((x) => text.includes(x.name) || (x.short && text.includes(x.short)));
-      if (d) $(`#dests .dest-t[data-d="${d.id}"]`).click();
-      const tm = text.match(/(早上|上午|中午|下午|晚上)?\s*(\d{1,2})\s*[点:：时]\s*(半|\d{1,2})?/);
-      if (tm) {
-        let h = +tm[2]; const mi = tm[3] === "半" ? 30 : +(tm[3] || 0);
-        if (/下午|晚上/.test(tm[1] || "") && h < 12) h += 12;
-        const v = String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0"), t = $("#bTime"); t.value = v; t.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      toast(d || tm ? `已按「${text}」找顺路的人` : "没听出目的地，可以点上面的地点卡片", d || tm ? "check" : "pin");
-    }
-  }
+  function submit(text) { window.JD_VIEWS && window.JD_VIEWS.submit(mode(), text); }
 
   // ---------- 按住说话 ----------
   let pressing = false, y0 = 0, cancel = false, stream = null, rec = null, chunks = [], sr = null, srText = "", t0 = 0, raf = 0, ac = null, an = null, maxT = 0;
@@ -160,12 +132,13 @@
   let q = 0;
   function sync() {
     q = 0;
-    const m = mode(), busy = m === "explore" && $("#xGo").disabled;
+    const m = mode(), busy = m === "meet" && !!(window.JD_VIEWS && window.JD_VIEWS.busy);
     set($("#dkT"), "textContent", busy ? "AI 正在规划…" : TXT[m][0]);
-    set($("#dkS"), "textContent", busy ? "这一步要几十秒，请稍等" : TXT[m][1]);
+    set($("#dkS"), "textContent", busy ? "要十几秒到一分钟，请稍等" : TXT[m][1]);
     set(M, "disabled", busy);
     const ic = (b, h) => { const u = b.querySelector("use"); if (u.getAttribute("href") !== h) u.setAttribute("href", h); };
-    if (F.hidden) { ic(L, m === "buddy" ? "#i-target" : "#i-dice"); L.title = m === "buddy" ? "换个目的地" : "换一句示例"; ic(R, "#i-kbd"); R.title = "打字输入"; }
+    const LS = { explore: ["#i-locate", "定位到我"], meet: ["#i-plus", "新对话"], buddy: ["#i-pin", "在地图上发起"] }[m];
+    if (F.hidden) { ic(L, LS[0]); L.title = LS[1]; ic(R, "#i-kbd"); R.title = "打字输入"; }
     else { ic(L, "#i-mic"); L.title = "改回说话"; ic(R, "#i-up"); R.title = "发送"; }
     L.setAttribute("aria-label", L.title); R.setAttribute("aria-label", R.title);
     const p = $(".topbar .brand p"); if (p && mq.matches) set(p, "textContent", SUB[m]); else if (p) set(p, "textContent", "把聚会变成一场城市探索");
@@ -184,6 +157,7 @@
     menu.classList.remove("on"); document.body.style.overflow = "";
     const t = $(b.dataset.go); if (t) setTimeout(() => t.click(), 180);
   }));
-  menu.querySelector(".dw-full").hidden = !document.documentElement.classList.contains("framed");
+  window.addEventListener("jd:busy", later);
+  $("#dwMine").onclick = () => { menu.classList.remove("on"); document.body.style.overflow = ""; setTimeout(() => window.JD_VIEWS.mine(), 180); };
   sync();
 })();

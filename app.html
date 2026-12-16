@@ -21,7 +21,7 @@ if(self!==top)document.documentElement.classList.add("framed")})();
 <script>if(localStorage.getItem("jd_motion")==="calm")document.documentElement.classList.add("calm")</script>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <!-- 图标 -->
@@ -413,6 +413,13 @@ if(self!==top)document.documentElement.classList.add("framed")})();
   </div>
 </div>
 
+<section class="vw" id="vExplore"><div class="vmap" id="exMap"></div><button class="vx-area glass" id="exArea"></button><button class="vx-prog glass" id="exProg"></button></section>
+<section class="vw" id="vChat" hidden><div class="vc-list" id="chatList"></div></section>
+<section class="vw" id="vBuddy" hidden><div class="vmap" id="bdMap"></div><div class="vx-area glass" id="bdTip"></div><div class="bd-pickbar">点地图上想去的位置</div></section>
+<div class="mapfull" id="mapFull" hidden><div class="vmap" id="mfMap"></div><button class="mf-x" aria-label="关闭">✕</button><div class="mf-leg glass"></div></div>
+<div class="feed" id="feed" hidden></div>
+<div class="bs" id="sheet" hidden><div class="bs-bg"></div><div class="bs-p"><i class="bs-h"></i><div class="bs-c" id="sheetC"></div></div></div>
+
 <div class="mbottom" id="mBottom">
   <div class="vrec" id="vRec" hidden><div class="vr-wave" id="vWave"></div><b id="vRecT">按住说话</b><p id="vRecTxt"></p></div>
   <nav class="dock" id="dock" aria-label="输入">
@@ -427,12 +434,12 @@ if(self!==top)document.documentElement.classList.add("framed")})();
   <div class="sheet">
     <div class="dw-brand"><img src="assets/logo.webp" alt=""><div><b>聚点</b><span>把聚会变成一场城市探索</span></div></div>
     <div class="dw-list">
+      <button id="dwMine"><svg class="i"><use href="#i-users"/></svg><span><b>我的足迹</b><small>探索过的地方、发布、获赞、关注</small></span></button>
       <button data-go="#openSettings"><svg class="i"><use href="#i-gear"/></svg><span><b>接入高德与大模型</b><small>填自己的 Key，现场真实调用</small></span></button>
       <button data-go="[data-lab]"><svg class="i"><use href="#i-lab"/></svg><span><b>实验室</b><small>基准实验 · 调用日志 · 用户反馈</small></span></button>
       <button data-go="#installBtn"><svg class="i"><use href="#i-download"/></svg><span><b>安装到桌面</b><small>像 App 一样打开，离线也能看示例</small></span></button>
       <button data-go="#motionBtn"><svg class="i"><use href="#i-spark"/></svg><span><b>动效</b><small id="dwMotion">开</small></span></button>
       <div class="dw-seg"><small>聚会选点的数据</small><div><button data-go="#modeDemo">示例数据</button><button data-go="#modeLive">高德实时</button></div></div>
-      <a class="dw-full" href="app.html?full=1" target="_blank" rel="noopener"><svg class="i"><use href="#i-share"/></svg><span><b>全屏打开</b><small>在电脑上用大屏布局</small></span></a>
     </div>
     <p class="dw-foot">高德探图者大赛 · 地点与路线数据来自高德开放平台</p>
   </div>
@@ -447,10 +454,13 @@ if(self!==top)document.documentElement.classList.add("framed")})();
 <script src="quest.js?v=3"></script>
 <script src="ai.js?v=3"></script>
 <script src="app.js?v=8"></script>
-<script src="explore.js?v=4"></script>
+<script src="explore.js?v=5"></script>
 <script src="buddy.js?v=10"></script>
 <script src="fx.js?v=7"></script>
-<script src="dock.js?v=4"></script>
+<script src="mapview.js?v=3"></script>
+<script src="social.js?v=2"></script>
+<script src="views.js?v=4"></script>
+<script src="dock.js?v=5"></script>
 <script>
 // PWA：注册离线缓存；能安装时显示「安装」按钮（iPhone 上提示从 Safari 分享菜单添加）
 if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

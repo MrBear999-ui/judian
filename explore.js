@@ -392,5 +392,5 @@
   window.addEventListener("resize", () => { if (S.R && !$("#exploreMain").hidden) drawMap(S.R); });
   window.addEventListener("jd:cfg", renderSrc);
 
-  window.JD_EXPLORE_UI = { show, state: S, go };
+  window.JD_EXPLORE_UI = { show, state: S, go, wgs2gcj };
 })();
