@@ -35,49 +35,78 @@
   // =====================================================================
   // 城市探索
   // =====================================================================
-  const EX = { ai: +(localStorage.getItem("jd_ex_area") || 0), area: null, pois: [], me: null, onlyNew: false, hit: null, live: false };
-  const exMap = JD_MAP.create($("#exMap"), { onMarker: (m) => m.poi && openPlace(m.poi), onTap: () => { if (EX.hit) { EX.hit = null; drawExplore(); } } });
+  const EX = { ai: +(localStorage.getItem("jd_ex_area") || 0) % E.areas.length, sets: [], pois: [], me: null, onlyNew: false, onlyFol: false, hit: null };
+  const A0 = E.areas[EX.ai];
+  const exMap = JD_MAP.tiles($("#exMap"), { lng: A0.lng, lat: A0.lat, zoom: 16, onMarker: (m) => m.poi && openPlace(m.poi), onTap: () => { if (EX.hit) { EX.hit = null; drawExplore(); } }, onMove: hud });
   const pickPois = (all) => {
     const BAD = /培训|网吧|棋牌|写字楼|公司|医院|诊所|酒店|宾馆|停车|售楼|中介|银行|学校|幼儿园|内部设施|购物相关|餐饮相关/;
     const ok = all.filter((p) => !BAD.test(p.type || "") && (p.rating || 0) >= 3.8);
     const out = []; Object.keys(EMO).forEach((c) => out.push(...ok.filter((p) => p.cat === c).sort((a, b) => Q.quality(b) - Q.quality(a)).slice(0, 9)));
     return out;
   };
-  const px = (p) => Q.toPx(p, EX.area, 16, [1024, 1024]);
-  function setArea(area, live) {
-    EX.area = area; EX.live = live; EX.pois = pickPois(area.pois); EX.hit = null;
-    const img = area.img || (cfg().webKey ? `https://restapi.amap.com/v3/staticmap?${new URLSearchParams({ location: `${area.lng.toFixed(6)},${area.lat.toFixed(6)}`, zoom: 16, size: "1024*1024", scale: 2, key: cfg().webKey })}` : "");
-    exMap.setBase(img ? `<img src="${img}" alt="" draggable="false">` : `<div class="mv-blank"></div>`, 1024, 1024);
-    $("#exArea").innerHTML = `<span class="live-dot"></span>${esc(area.name)}<small>${live ? "高德实时" : "高德实测快照"}${live || !EX.me ? "" : ""}</small>`;
-    drawExplore();
-    const c = EX.me && EX.me.inArea ? px(EX.me) : [512, 512]; requestAnimationFrame(() => exMap.focus(c[0], c[1], 1.2, false));
+  // 已加载的点位集合：3 个高德实测快照片区 + 在实时模式下加载过的「这一片」
+  function addSet(a, live) {
+    const id = live ? `live-${a.lng.toFixed(3)},${a.lat.toFixed(3)}` : a.name;
+    if (EX.sets.some((s) => s.id === id)) return;
+    EX.sets.push({ id, name: a.name, lng: a.lng, lat: a.lat, live });
+    const seen = new Set(EX.pois.map((p) => p.id)); pickPois(a.pois).forEach((p) => !seen.has(p.id) && EX.pois.push(p));
   }
+  E.areas.forEach((a) => addSet(a, false));
+  // 把视图对准一个示例片区：按这一片的点位取景
+  const goArea = (a) => { const ps = EX.pois.filter((p) => Q.meters(a, p) < 1500); ps.length ? exMap.fit(ps, 40, 16.3) : exMap.setView(a.lng, a.lat, 16); };
+  const nearestSet = (pt) => EX.sets.map((s) => ({ s, d: Q.meters(pt, s) })).sort((x, y) => x.d - y.d)[0];
   function drawExplore() {
-    const vis = SOC.S.visited, list = EX.pois.filter((p) => !EX.onlyNew || !vis[p.id]);
-    const pins = list.map((p) => { const [x, y] = px(p), done = !!vis[p.id], dim = EX.hit && !EX.hit.has(p.id);
-      return { x, y, poi: p, cls: `pm ${done ? "done" : "new"}${dim ? " dim" : ""}${EX.hit && !dim ? " hit" : ""}`, html: `<span class="pm-c">${done ? "✓" : EMO[p.cat] || "📍"}</span><b class="pm-n">${esc(p.name.replace(/[(（].*$/, ""))}</b>` }; });
-    if (EX.me && EX.me.inArea) { const [x, y] = px(EX.me); pins.push({ x, y, cls: "me", html: "<i></i>" }); }
-    exMap.setPins(pins);
-    const n = EX.pois.filter((p) => vis[p.id]).length, t = EX.pois.length;
-    $("#exProg").innerHTML = `<span class="xring" style="--p:${t ? (n / t) * 100 : 0}"></span><span><b>已探索 ${n}/${t}</b><small>${EX.onlyNew ? "只看未探索 · 点一下看全部" : "点一下只看未探索"}</small></span>`;
+    const vis = SOC.S.visited, fol = {};
+    EX.pois.forEach((p) => { const f = SOC.followedAt(p); if (f.length) fol[p.id] = f; });
+    EX.fol = fol;
+    const list = EX.pois.filter((p) => (!EX.onlyNew || !vis[p.id]) && (!EX.onlyFol || fol[p.id]));
+    const pins = list.map((p) => { const done = !!vis[p.id], dim = EX.hit && !EX.hit.has(p.id), f = fol[p.id];
+      return { lng: p.lng, lat: p.lat, poi: p, cls: `pm ${done ? "done" : "new"}${f ? " fol" : ""}${dim ? " dim" : ""}${EX.hit && !dim ? " hit" : ""}`,
+        html: `<span class="pm-c">${done ? "✓" : EMO[p.cat] || "📍"}</span>${f ? `<i class="pm-f">${f.slice(0, 2).map((u) => `<img src="${av(u)}" alt="">`).join("")}${f.length}</i>` : ""}<b class="pm-n">${esc(p.name.replace(/[(（].*$/, ""))}</b>` }; });
+    if (EX.me) pins.push({ lng: EX.me.lng, lat: EX.me.lat, cls: "me", html: "<i></i>" });
+    exMap.setPins(pins); hud();
+  }
+  // 地图挪动后：左上角显示这一片的名字，右上角是「这一片」的探索进度
+  function hud() {
+    const c = exMap.center, b = exMap.bounds(), vis = SOC.S.visited, n0 = nearestSet(c);
+    const inView = EX.pois.filter((p) => p.lng > b.minLng && p.lng < b.maxLng && p.lat > b.minLat && p.lat < b.maxLat);
+    const here = n0 && n0.d < 1800 ? n0.s : null;
+    $("#exArea").innerHTML = `<span class="live-dot"></span>${esc(here ? here.name : EX.me && Q.meters(c, EX.me) < 1500 ? "我附近" : "地图")}<small>${here ? (here.live ? "高德实时" : "高德实测快照") : "高德实时地图"}</small>`;
+    const n = inView.filter((p) => vis[p.id]).length, t = inView.length;
+    $("#exProg").innerHTML = `<span class="xring" style="--p:${t ? (n / t) * 100 : 0}"></span><span><b>这一片 ${n}/${t}</b><small>${EX.onlyNew ? "只看未探索 · 点一下看全部" : "已探索 · 点一下只看未探索"}</small></span>`;
+    const fu = [...new Set(Object.values(EX.fol || {}).flat())], fp = Object.keys(EX.fol || {}).length;
+    const fb = $("#exFol"); fb.hidden = !fp; fb.classList.toggle("on", EX.onlyFol);
+    fb.innerHTML = `<span class="avs">${fu.slice(0, 3).map((u) => `<img src="${av(u)}" alt="">`).join("")}</span>${EX.onlyFol ? `只看关注的人去过 · ${fp} 处` : `关注的人去过 ${fp} 处`}`;
+    const far = !here && exMap.zoom >= 12.5;
+    const hb = $("#exHere"); hb.hidden = !far; hb.textContent = cfg().webKey ? "🔍 加载这一片的地点" : `这一片还没有点位 · 去${E.areas[EX.ai].name}看看`;
   }
   $("#exProg").onclick = () => { EX.onlyNew = !EX.onlyNew; drawExplore(); };
+  $("#exFol").onclick = () => {
+    EX.onlyFol = !EX.onlyFol; EX.hit = null; drawExplore();
+    if (EX.onlyFol) { const ps = EX.pois.filter((p) => EX.fol[p.id]), c = exMap.center, near = ps.filter((p) => Q.meters(c, p) < 2500); exMap.fit(near.length ? near : ps, 70, 16.5); toast("粉色标记 = 你关注的人去过，数字是几个人", "check"); }
+  };
+  $("#exHere").onclick = async () => {
+    if (!cfg().webKey) return goArea(E.areas[EX.ai]);
+    const c = exMap.center, hb = $("#exHere"); hb.textContent = "加载中…"; hb.disabled = true;
+    try { addSet(await liveArea(c.lng, c.lat), true); drawExplore(); toast("已加载这一片的高德实时地点", "check"); } catch (e) { toast("高德取数没成功：" + e.message, "x"); }
+    hb.disabled = false; hud();
+  };
   $("#exArea").onclick = () => {
-    if (EX.live) return toast("这是你身边的高德实时数据", "pin");
-    EX.ai = (EX.ai + 1) % E.areas.length; localStorage.setItem("jd_ex_area", EX.ai); EX.me = EX.me && { ...EX.me, inArea: false };
-    setArea(E.areas[EX.ai], false); toast(`切到「${E.areas[EX.ai].name}」`, "pin");
+    EX.ai = (EX.ai + 1) % E.areas.length; localStorage.setItem("jd_ex_area", EX.ai);
+    const a = E.areas[EX.ai]; goArea(a); toast(`去「${a.name}」`, "pin");
   };
   async function locate(user) {
     if (!navigator.geolocation) return user && toast("这个浏览器拿不到位置", "x");
     const pos = await new Promise((ok) => navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }));
-    if (!pos) return user && toast("没拿到位置，先看示例片区", "pin");
+    if (!pos) return user && toast("没拿到位置：请允许定位，或者先看示例片区", "pin");
     const [lng, lat] = JD_EXPLORE_UI.wgs2gcj(pos.coords.longitude, pos.coords.latitude);
-    const near = E.areas.map((a, i) => ({ a, i, d: Q.meters({ lng, lat }, a) })).sort((x, y) => x.d - y.d)[0];
-    if (near.d < 1500) { EX.ai = near.i; EX.me = { lng, lat, inArea: true }; setArea(near.a, false); return toast(`你在「${near.a.name}」附近`, "pin"); }
-    if (cfg().webKey) { try { EX.me = { lng, lat, inArea: true }; setArea(await liveArea(lng, lat), true); return toast("已显示你附近的高德实时地点", "pin"); } catch (e) { toast("高德取数没成功：" + e.message, "x"); } }
-    EX.me = { lng, lat, inArea: false };
-    toast(`你附近还没有离线数据（离「${near.a.name}」${(near.d / 1000).toFixed(1)} 公里）。在菜单里接入高德 Key 就能看身边`, "pin");
+    EX.me = { lng, lat }; drawExplore(); exMap.setView(lng, lat, 16);
+    const near = nearestSet(EX.me);
+    if (near.d < 1500) return toast(`你在「${near.s.name}」附近`, "pin");
+    if (cfg().webKey) { try { addSet(await liveArea(lng, lat), true); drawExplore(); return toast("已显示你附近的高德实时地点", "pin"); } catch (e) { return toast("高德取数没成功：" + e.message, "x"); } }
+    toast(`你附近还没有离线点位（最近的示例片区「${near.s.name}」在 ${(near.d / 1000).toFixed(1)} 公里外）。在菜单里接入高德 Key 就能加载身边的地点`, "pin");
   }
+  addEventListener("jd:follow", () => drawExplore());
   const GROUPS = { sight: "110000|140100|140200|140400|140500|140600", cafe: "050500|050800|050900", fun: "080300|080500|080600", shop: "061205|060900|061000", food: "050100|050200|050300" };
   async function liveArea(lng, lat) {
     const key = cfg().webKey, pois = [];
@@ -101,13 +130,14 @@
       return Math.min(1, (0.05 + pk.reduce((t, [c, w, a]) => t + a * Math.exp(-((h - c) ** 2) / (2 * w * w)), 0)) * wk * (0.75 + ((p.rating || 4.2) - 3.8) * 0.4)); });
   }
   function openPlace(p) {
-    const vis = SOC.S.visited[p.id], posts = SOC.postsOf(p), cr = crowd(p), h = new Date().getHours(), now = cr[h];
+    const vis = SOC.S.visited[p.id], fo = SOC.followedAt(p), posts = SOC.postsOf(p).sort((a, b) => !!SOC.S.follow[b.user] - !!SOC.S.follow[a.user]), cr = crowd(p), h = new Date().getHours(), now = cr[h];
     const lvl = now === 0 ? "现在没营业" : now < 0.35 ? "现在人少" : now < 0.7 ? "现在人适中" : "现在比较忙";
     const photos = [...(p.photos && p.photos.length ? p.photos : p.photo ? [p.photo] : [])];
     openSheet(`
       <div class="pl-ph">${photos.map((u, i) => `<img src="${esc(u)}" data-f="a${i}" alt="" onerror="this.remove()">`).join("")}<span class="pl-mine"></span>${photos.length ? "" : `<div class="pl-noph">${EMO[p.cat] || "📍"}</div>`}</div>
       <div class="pl-h"><div><h3>${esc(p.name)}</h3><p>${Q.CAT[p.cat] || "地点"}${p.rating ? ` · <b class="st">★ ${p.rating}</b>` : ""}${p.cost ? ` · 人均 ¥${p.cost}` : ""}${p.open ? ` · ${esc(p.open)}` : ""}</p>${p.addr ? `<small>${esc(p.addr)}</small>` : ""}</div>
         <span class="pl-tag ${vis ? "done" : ""}">${vis ? "✓ 已探索" : "未探索"}</span></div>
+      ${fo.length ? `<div class="pl-fol"><span class="avs">${fo.map((u) => `<img src="${av(u)}" alt="">`).join("")}</span>你关注的 ${fo.map((u) => esc(u.name)).join("、")} 去过</div>` : ""}
       <div class="pl-crowd"><div class="pl-ch"><b>人流估计</b><span>${lvl}</span></div>
         <div class="cbars">${cr.map((v, i) => `<i class="${i === h ? "now" : ""}" style="--v:${Math.max(0.04, v)}"></i>`).join("")}</div>
         <div class="pl-ax"><span>0点</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
@@ -131,7 +161,7 @@
   function postHTML(x) {
     const u = SOC.user(x.user), liked = !!SOC.S.liked[x.id], fo = !!SOC.S.follow[u.id];
     return `<div class="po" data-id="${x.id}"><img class="po-av" src="${av(u)}" alt="">
-      <div class="po-b"><div class="po-h"><b>${esc(u.name)}</b>${x.demo ? "<em>示例</em>" : ""}${u.me ? "" : `<button class="fo ${fo ? "on" : ""}" data-u="${u.id}">${fo ? "已关注" : "+ 关注"}</button>`}</div>
+      <div class="po-b"><div class="po-h"><b>${esc(u.name)}</b>${fo ? `<span class="pf-tag">关注</span>` : ""}${x.demo ? "<em>示例</em>" : ""}${u.me ? "" : `<button class="fo ${fo ? "on" : ""}" data-u="${u.id}">${fo ? "已关注" : "+ 关注"}</button>`}</div>
         <div class="po-s">${stars(x.stars || 4)}</div><p>${esc(x.text)}</p>
         ${x.media.length ? `<div class="po-m">${x.media.map((m) => `<span class="po-th" data-f="${x.id}:${m.id}" data-m="${m.id}" data-t="${m.type}"></span>`).join("")}</div>` : ""}
         <div class="po-f"><span>${ago(x.ts)}</span><button class="lk ${liked ? "on" : ""}" data-id="${x.id}">♥ <span>${SOC.likes(x)}</span></button></div></div></div>`;
@@ -193,9 +223,9 @@
     const KW = { cafe: /咖啡|甜品|奶茶|喝|坐/, food: /吃|饭|餐|火锅|美食|小吃/, fun: /玩|游戏|密室|电玩|KTV|娱乐/, shop: /逛|买|街|商场|文创/, sight: /景点|拍照|公园|博物馆|古|看/ };
     const cats = Object.keys(KW).filter((c) => KW[c].test(text));
     const words = text.replace(/附近|有没有|哪里|什么|好玩的|想|找|去|一下|的/g, " ").split(/[\s，,。]+/).filter((w) => w.length >= 2);
-    const hit = EX.pois.filter((p) => cats.includes(p.cat) || words.some((w) => p.name.includes(w) || (p.type || "").includes(w)));
+    const c0 = exMap.center, hit = EX.pois.filter((p) => Q.meters(c0, p) < 3000).filter((p) => cats.includes(p.cat) || words.some((w) => p.name.includes(w) || (p.type || "").includes(w)));
     if (!hit.length) return toast(`这片没找到和「${text}」有关的点`, "pin");
-    EX.hit = new Set(hit.map((p) => p.id)); EX.onlyNew = false; drawExplore(); exMap.fit(hit.map(px), 80);
+    EX.hit = new Set(hit.map((p) => p.id)); EX.onlyNew = false; EX.onlyFol = false; drawExplore(); exMap.fit(hit, 80, 17);
     toast(`找到 ${hit.length} 个，点空白处取消筛选`, "check");
   }
 
@@ -293,15 +323,12 @@
   // =====================================================================
   // 找搭子：地图标记 + 聊天
   // =====================================================================
-  const B = D.BOUNDS, BW = UI.W, BH = UI.H;
-  const unproj = (x, y) => ({ lng: B.minLng + (x / BW) * (B.maxLng - B.minLng), lat: B.maxLat - (y / BH) * (B.maxLat - B.minLat) });
   let picking = null;
-  const bdMap = JD_MAP.create($("#bdMap"), { onMarker: (m) => m.plan && openPlan(m.plan), onTap: (x, y) => { if (picking) { const pk = picking; picking = null; document.body.classList.remove("bd-pick"); composePlan(unproj(x, y), pk); } } });
-  bdMap.setBase(`<svg viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">${UI.baseLayer()}</svg>`, BW, BH);
+  const bdMap = JD_MAP.tiles($("#bdMap"), { lng: 114.03, lat: 22.57, zoom: 11, labelZ: 99, farZ: 10.5, onMarker: (m) => m.plan && openPlan(m.plan), onTap: (ll) => { if (picking) { const pk = picking; picking = null; document.body.classList.remove("bd-pick"); composePlan(ll, pk); } } });
   function drawBuddy() {
     const ps = SOC.plans();
-    bdMap.setPins(ps.map((p) => { const [x, y] = UI.proj(p), u = SOC.user(p.user);
-      return { x, y, plan: p, cls: `bdm${p.user === "me" ? " mine" : ""}`, html: `<img src="${av(u)}" alt=""><em>${esc(p.day + p.slot)}</em>` }; }));
+    bdMap.setPins(ps.map((p) => { const u = SOC.user(p.user);
+      return { lng: p.lng, lat: p.lat, plan: p, cls: `bdm${p.user === "me" ? " mine" : ""}`, html: `<img src="${av(u)}" alt=""><em>${esc(p.day + p.slot)}</em>` }; }));
     const mine = ps.filter((p) => p.user === "me").length;
     $("#bdTip").innerHTML = `<span class="live-dot"></span><b>${ps.length - mine} 个人在约</b><small>${mine ? `你发了 ${mine} 个 · ` : ""}点头像聊天，左下角 📍 发起</small>`;
   }
@@ -351,7 +378,7 @@
     const day = (text.match(/今天|明天|周六|周日/) || [/周末|星期六|礼拜六/.test(text) ? "周六" : /星期天|礼拜天|星期日/.test(text) ? "周日" : ""])[0];
     const slot = /早上|上午|早/.test(text) ? "上午" : /晚上|夜/.test(text) ? "晚上" : /下午|中午/.test(text) ? "下午" : "";
     const what = (text.match(/(爬山|骑车|骑行|拍照|跑步|吃饭|看日出|看日落|露营|逛街|喝咖啡|徒步|看展|打球|野餐)/) || [""])[0];
-    if (hit) { const p = SOC.addPlan({ name: hit.name, lng: hit.lng, lat: hit.lat, day: day || "周六", slot: slot || "下午", what, note: what ? `想找人一起${what}` : "找个搭子一起" }); drawBuddy(); bdMap.focus(...UI.proj(p), 2.2); toast(`已在「${hit.name}」发起：${p.day}${p.slot}`, "check"); setTimeout(() => openPlan(p), 500); }
+    if (hit) { const p = SOC.addPlan({ name: hit.name, lng: hit.lng, lat: hit.lat, day: day || "周六", slot: slot || "下午", what, note: what ? `想找人一起${what}` : "找个搭子一起" }); drawBuddy(); bdMap.setView(p.lng, p.lat, 14); toast(`已在「${hit.name}」发起：${p.day}${p.slot}`, "check"); setTimeout(() => openPlan(p), 500); }
     else { picking = { day, slot, what }; document.body.classList.add("bd-pick"); toast("没听出地点，点一下地图上想去的位置", "pin"); }
   }
 
@@ -362,7 +389,7 @@
     V.mode = m; closeSheet();
     $("#vExplore").hidden = m !== "explore"; $("#vChat").hidden = m !== "meet"; $("#vBuddy").hidden = m !== "buddy";
     measure();
-    if (m === "buddy") { drawBuddy(); if (!V.bdInit) { V.bdInit = 1; requestAnimationFrame(() => { const pts = SOC.plans().map((p) => UI.proj(p)); bdMap.fit(pts, 40); }); } }
+    if (m === "buddy") { drawBuddy(); if (!V.bdInit) { V.bdInit = 1; requestAnimationFrame(() => { bdMap.fit(SOC.plans(), 50, 13); }); } }
   }
   $$(".modetabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.mode)));
   window.JD_VIEWS = {
@@ -386,8 +413,8 @@
 
   // ---------- 启动 ----------
   hello();
-  setArea(E.areas[EX.ai % E.areas.length], false);
+  drawExplore(); requestAnimationFrame(() => goArea(A0));
   const cur = $(".modetabs button.on"); show(cur ? cur.dataset.mode : "explore");
   setTimeout(() => locate(false), 600);
-  window.addEventListener("jd:cfg", () => { if (cfg().webKey && EX.me && !EX.live) locate(true); });
+  window.addEventListener("jd:cfg", () => { hud(); if (cfg().webKey && EX.me) locate(true); });
 })();

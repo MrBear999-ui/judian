@@ -39,7 +39,11 @@
   const postsOf = (poi) => [...S.posts.filter((p) => p.poi === poi.id), ...demoPosts(poi)].sort((a, b) => likes(b) - likes(a) || b.ts - a.ts);
   const likes = (p) => (p.likes || 0) + (S.liked[p.id] ? 1 : 0);
   function like(id) { S.liked[id] ? delete S.liked[id] : (S.liked[id] = 1); save(); return !!S.liked[id]; }
-  function follow(uid2) { S.follow[uid2] ? delete S.follow[uid2] : (S.follow[uid2] = 1); save(); return !!S.follow[uid2]; }
+  function follow(uid2) { S.follow[uid2] ? delete S.follow[uid2] : (S.follow[uid2] = 1); save(); g.dispatchEvent(new Event("jd:follow")); return !!S.follow[uid2]; }
+  // 第一次打开时默认关注 2 位示例用户，方便看到「关注的人去过」；随时可以取消
+  if (!S.seeded) { S.seeded = 1; ["u2", "u7"].forEach((id) => (S.follow[id] = 1)); save(); }
+  // 我关注的人里，谁在这个地点发过动态（去过、评价过）
+  const followedAt = (poi) => [...new Set(postsOf(poi).filter((p) => S.follow[p.user]).map((p) => p.user))].map(user);
   async function post(poi, { text, stars, files }) {
     const media = []; for (const f of files || []) media.push(await putMedia(f));
     const p = { id: "p" + uid(), poi: poi.id, poiName: poi.name, user: "me", text, stars, media, ts: Date.now(), likes: 0 };
@@ -68,5 +72,5 @@
     const mine = S.posts.length, got = S.posts.reduce((t, p) => t + likes(p), 0);
     return { visited: Object.keys(S.visited).length, posts: mine, follow: Object.keys(S.follow).length, liked: got, plans: S.plans.length };
   }
-  g.JD_SOC = { S, save, user, users, postsOf, likes, like, follow, post, visit, mediaURL, plans, addPlan, removePlan, chat, say, autoReply, DAYS, SLOTS, stats, hash };
+  g.JD_SOC = { S, save, user, users, postsOf, followedAt, likes, like, follow, post, visit, mediaURL, plans, addPlan, removePlan, chat, say, autoReply, DAYS, SLOTS, stats, hash };
 })(window);

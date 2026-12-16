@@ -74,5 +74,117 @@
     new ResizeObserver(() => { const old = minK; fitMin(); k = k * (minK / old); apply(); }).observe(el);
     return { setBase, setPins, setOverlay, focus, fit, get k() { return k; }, el };
   }
-  g.JD_MAP = { create };
+
+  // ---- 实时瓦片地图：高德矢量底图瓦片，任意方向拖动、3~19 级缩放；点位用经纬度（GCJ-02）----
+  const TILE = (z, x, y) => `https://wprd0${1 + ((x + y) & 3)}.is.autonavi.com/appmaptile?x=${x}&y=${y}&z=${z}&lang=zh_cn&size=1&scl=2&style=7&ltype=11`;
+  const mx = (lng) => (lng + 180) / 360;
+  const my = (lat) => { const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+  const lngOf = (x) => x * 360 - 180, latOf = (y) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+  function tiles(el, opt = {}) {
+    el.classList.add("mv", "mvt");
+    el.innerHTML = `<div class="mv-tiles"><div class="mv-back"></div><div class="mv-cur"></div></div><div class="mv-pins"></div><a class="mv-attr" href="https://www.amap.com" target="_blank" rel="noopener">© 高德地图</a>`;
+    const back = el.querySelector(".mv-back"), cur = el.querySelector(".mv-cur"), pins = el.querySelector(".mv-pins");
+    const MINZ = opt.minZ || 3, MAXZ = opt.maxZ || 19;
+    let cx = mx(opt.lng || 113.93), cy = my(opt.lat || 22.53), z = opt.zoom || 15, W = 0, H = 0, zi = -1, list = [], anim = 0, moveT = 0;
+    const S = () => 256 * 2 ** z;
+    const toScr = (lng, lat) => [W / 2 + (mx(lng) - cx) * S(), H / 2 + (my(lat) - cy) * S()];
+    const toLL = (sx, sy) => ({ lng: lngOf(cx + (sx - W / 2) / S()), lat: latOf(cy + (sy - H / 2) / S()) });
+    const imgs = new Map();
+    function place(im) {
+      const [tz, tx, ty] = im._k, f = 2 ** (z - tz), sz = 256 * f;
+      im.style.transform = `translate(${W / 2 + (tx * 256 - cx * 256 * 2 ** tz) * f}px,${H / 2 + (ty * 256 - cy * 256 * 2 ** tz) * f}px)`;
+      im.style.width = im.style.height = sz + 0.5 + "px";
+    }
+    function render() {
+      const r = el.getBoundingClientRect(); W = r.width; H = r.height; if (!W) return;
+      z = Math.min(MAXZ, Math.max(MINZ, z)); cy = Math.min(0.98, Math.max(0.02, cy));
+      const nz = Math.min(18, Math.max(MINZ, Math.round(z)));
+      if (nz !== zi) { // 换级：当前层先留作背景，新层加载完再清掉，避免闪白
+        back.innerHTML = ""; [...cur.children].forEach((im) => back.appendChild(im)); imgs.clear(); zi = nz;
+      }
+      const n = 2 ** zi, f = 2 ** (z - zi), tsz = 256 * f, ox = cx * 256 * n, oy = cy * 256 * n;
+      const x0 = Math.floor((ox - W / 2 / f) / 256), x1 = Math.floor((ox + W / 2 / f) / 256), y0 = Math.max(0, Math.floor((oy - H / 2 / f) / 256)), y1 = Math.min(n - 1, Math.floor((oy + H / 2 / f) / 256));
+      const want = new Set();
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+        const k = `${zi}/${x}/${y}`; want.add(k);
+        if (!imgs.has(k)) { const im = new Image(); im._k = [zi, x, y]; im.alt = ""; im.draggable = false; im.decoding = "async";
+          im.onerror = () => { if (!im._r) { im._r = 1; return setTimeout(() => (im.src = TILE(zi, ((x % n) + n) % n, y).replace(/wprd0\d/, "wprd0" + (1 + ((x + y + 1) & 3)))), 600); } im.onload(); };
+          im.onload = () => { im.classList.add("ok"); if (![...imgs.values()].some((i) => !i.classList.contains("ok"))) back.innerHTML = ""; };
+          im.src = TILE(zi, ((x % n) + n) % n, y); imgs.set(k, im); cur.appendChild(im); }
+      }
+      for (const [k, im] of imgs) if (!want.has(k)) { im.remove(); imgs.delete(k); }
+      imgs.forEach(place); [...back.children].forEach(place);
+      const els = pins.children;
+      for (let i = 0; i < list.length; i++) { const m = list[i], [sx, sy] = toScr(m.lng, m.lat), e = els[i];
+        const out = sx < -80 || sy < -80 || sx > W + 80 || sy > H + 80; e.style.display = out ? "none" : ""; if (!out) e.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-50%)`; }
+      el.classList.toggle("zoomed", z >= (opt.labelZ || 16)); el.classList.toggle("far", z < (opt.farZ || 13.5));
+      el.style.setProperty("--z", z.toFixed(2));
+      clearTimeout(moveT); moveT = setTimeout(() => opt.onMove && opt.onMove(api), 220);
+    }
+    function setPins(l) {
+      list = l.filter((m) => m.lng != null);
+      pins.innerHTML = list.map((m, i) => `<button class="pin ${m.cls || ""}" data-i="${i}">${m.html}</button>`).join("");
+      render();
+    }
+    function setView(lng, lat, zz = z, smooth = true) {
+      cancelAnimationFrame(anim);
+      const tx = mx(lng), ty = my(lat), tz = Math.min(MAXZ, Math.max(MINZ, zz));
+      if (!smooth || !W) { cx = tx; cy = ty; z = tz; return render(); }
+      const a = { cx, cy, z }, t0 = performance.now(), D = 420;
+      const step = (t) => { const p = Math.min(1, (t - t0) / D), e = 1 - (1 - p) ** 3;
+        z = a.z + (tz - a.z) * e; const s = 2 ** (z - a.z), s1 = 2 ** (tz - a.z); // 平移按缩放插值，避免缩放时漂
+        const w = s1 === 1 ? e : (1 - 1 / s) / (1 - 1 / s1); cx = a.cx + (tx - a.cx) * w; cy = a.cy + (ty - a.cy) * w;
+        render(); if (p < 1) anim = requestAnimationFrame(step); };
+      anim = requestAnimationFrame(step);
+    }
+    function fit(pts, pad = 60, maxZ = 17) {
+      if (!pts.length) return; const r = el.getBoundingClientRect(); W = r.width || W; H = r.height || H;
+      const xs = pts.map((p) => mx(p.lng)), ys = pts.map((p) => my(p.lat)), dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
+      const zz = Math.min(maxZ, Math.log2(Math.min((W - pad * 2) / Math.max(dx, 1e-9), (H - pad * 2) / Math.max(dy, 1e-9)) / 256));
+      setView(lngOf((Math.max(...xs) + Math.min(...xs)) / 2), latOf((Math.max(...ys) + Math.min(...ys)) / 2), zz);
+    }
+    function zoomAt(nz, sx, sy) { const ll = toLL(sx, sy); z = Math.min(MAXZ, Math.max(MINZ, nz)); cx = mx(ll.lng) - (sx - W / 2) / S(); cy = my(ll.lat) - (sy - H / 2) / S(); render(); }
+    // ---- 手势：单指拖动带惯性，双指缩放，滚轮缩放，双击放大 ----
+    const P = new Map(); let moved = 0, last = null, pinch = null, downT = null, vel = [0, 0], lastT = 0, lastTap = 0;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".mv-attr")) return; cancelAnimationFrame(anim);
+      try { el.setPointerCapture(e.pointerId); } catch (er) {} P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; downT = e.target; vel = [0, 0]; lastT = performance.now();
+      if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z }; }
+      last = [e.clientX, e.clientY];
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
+      const r = el.getBoundingClientRect();
+      if (P.size === 2 && pinch) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        moved = 99; zoomAt(pinch.z + Math.log2(d / pinch.d), (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); return; }
+      if (P.size > 1) return;
+      const dx = e.clientX - last[0], dy = e.clientY - last[1], t = performance.now(); last = [e.clientX, e.clientY];
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) { cx -= dx / S(); cy -= dy / S(); const dt = Math.max(8, t - lastT); vel = [dx / dt, dy / dt]; lastT = t; render(); }
+    });
+    const up = (e) => {
+      if (!P.has(e.pointerId)) return; P.delete(e.pointerId);
+      if (P.size === 1 && pinch) { pinch = null; last = [...P.values()][0]; return; } pinch = null;
+      if (P.size) return;
+      if (moved > 6) { // 惯性
+        if (performance.now() - lastT > 80 || moved === 99) return;
+        let [vx, vy] = vel; const glide = () => { vx *= 0.92; vy *= 0.92; cx -= (vx * 16) / S(); cy -= (vy * 16) / S(); render(); if (Math.hypot(vx, vy) > 0.02) anim = requestAnimationFrame(glide); };
+        anim = requestAnimationFrame(glide); return;
+      }
+      const pin = downT && downT.closest && downT.closest(".pin"), r = el.getBoundingClientRect();
+      if (pin && opt.onMarker) return opt.onMarker(list[+pin.dataset.i], +pin.dataset.i);
+      const now = performance.now();
+      if (now - lastTap < 300) { lastTap = 0; const ll = toLL(e.clientX - r.left, e.clientY - r.top); const sx = e.clientX - r.left, sy = e.clientY - r.top; const a = z, t0 = now;
+        const step = (t) => { const p = Math.min(1, (t - t0) / 260); zoomAt(a + p, sx, sy); if (p < 1) anim = requestAnimationFrame(step); }; anim = requestAnimationFrame(step); return; }
+      lastTap = now; const ll = toLL(e.clientX - r.left, e.clientY - r.top);
+      opt.onTap && setTimeout(() => { if (lastTap === now) opt.onTap(ll); }, opt.tapDelay ?? 0);
+    };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", (e) => { P.delete(e.pointerId); pinch = null; });
+    el.addEventListener("wheel", (e) => { e.preventDefault(); cancelAnimationFrame(anim); const r = el.getBoundingClientRect(); zoomAt(z - Math.max(-1, Math.min(1, e.deltaY / 240)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    new ResizeObserver(render).observe(el);
+    const api = { setPins, setView, fit, render, el, toLL, get zoom() { return z; }, get center() { return { lng: lngOf(cx), lat: latOf(cy) }; },
+      bounds() { const a = toLL(0, 0), b = toLL(W, H); return { minLng: a.lng, maxLng: b.lng, maxLat: a.lat, minLat: b.lat }; } };
+    return api;
+  }
+  g.JD_MAP = { create, tiles };
 })(window);
