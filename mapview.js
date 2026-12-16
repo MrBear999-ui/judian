@@ -115,9 +115,13 @@
       }
       for (const [k, im] of imgs) if (!want.has(k)) { im.remove(); imgs.delete(k); }
       imgs.forEach(place); [...back.children].forEach(place);
+      // 图标大小跟着缩放连续变化：refZ 级时原大，每缩小一级乘 2^-pinK；低于 hideZ 淡出消失
+      const ps = Math.min(1, 2 ** ((z - (opt.refZ ?? 16)) * (opt.pinK ?? 0.4))), hz = opt.hideZ ?? 12, op = Math.max(0, Math.min(1, (z - hz) / 0.6));
+      pins.style.opacity = op; pins.style.visibility = op ? "" : "hidden"; pins.style.pointerEvents = op > 0.5 ? "" : "none";
       const els = pins.children;
       for (let i = 0; i < list.length; i++) { const m = list[i], [sx, sy] = toScr(m.lng, m.lat), e = els[i];
-        const out = sx < -80 || sy < -80 || sx > W + 80 || sy > H + 80; e.style.display = out ? "none" : ""; if (!out) e.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-50%)`; }
+        const out = !op || sx < -80 || sy < -80 || sx > W + 80 || sy > H + 80; e.style.display = out ? "none" : "";
+        if (!out) e.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%) scale(${m.fixed ? 1 : ps.toFixed(3)})`; }
       el.classList.toggle("zoomed", z >= (opt.labelZ || 16)); el.classList.toggle("far", z < (opt.farZ || 13.5));
       el.style.setProperty("--z", z.toFixed(2));
       clearTimeout(moveT); moveT = setTimeout(() => opt.onMove && opt.onMove(api), 220);

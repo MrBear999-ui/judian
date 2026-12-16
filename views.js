@@ -37,7 +37,7 @@
   // =====================================================================
   const EX = { ai: +(localStorage.getItem("jd_ex_area") || 0) % E.areas.length, sets: [], pois: [], me: null, onlyNew: false, onlyFol: false, hit: null };
   const A0 = E.areas[EX.ai];
-  const exMap = JD_MAP.tiles($("#exMap"), { lng: A0.lng, lat: A0.lat, zoom: 16, onMarker: (m) => m.poi && openPlace(m.poi), onTap: () => { if (EX.hit) { EX.hit = null; drawExplore(); } }, onMove: hud });
+  const exMap = JD_MAP.tiles($("#exMap"), { lng: A0.lng, lat: A0.lat, zoom: 16, refZ: 16, pinK: 0.4, hideZ: 12, farZ: 13.5, onMarker: (m) => m.poi && openPlace(m.poi), onTap: () => { if (EX.hit) { EX.hit = null; drawExplore(); } }, onMove: hud });
   const pickPois = (all) => {
     const BAD = /培训|网吧|棋牌|写字楼|公司|医院|诊所|酒店|宾馆|停车|售楼|中介|银行|学校|幼儿园|内部设施|购物相关|餐饮相关/;
     const ok = all.filter((p) => !BAD.test(p.type || "") && (p.rating || 0) >= 3.8);
@@ -63,7 +63,7 @@
     const pins = list.map((p) => { const done = !!vis[p.id], dim = EX.hit && !EX.hit.has(p.id), f = fol[p.id];
       return { lng: p.lng, lat: p.lat, poi: p, cls: `pm ${done ? "done" : "new"}${f ? " fol" : ""}${dim ? " dim" : ""}${EX.hit && !dim ? " hit" : ""}`,
         html: `<span class="pm-c">${done ? "✓" : EMO[p.cat] || "📍"}</span>${f ? `<i class="pm-f">${f.slice(0, 2).map((u) => `<img src="${av(u)}" alt="">`).join("")}${f.length}</i>` : ""}<b class="pm-n">${esc(p.name.replace(/[(（].*$/, ""))}</b>` }; });
-    if (EX.me) pins.push({ lng: EX.me.lng, lat: EX.me.lat, cls: "me", html: "<i></i>" });
+    if (EX.me) pins.push({ lng: EX.me.lng, lat: EX.me.lat, cls: "me", fixed: 1, html: "<i></i>" });
     exMap.setPins(pins); hud();
   }
   // 地图挪动后：左上角显示这一片的名字，右上角是「这一片」的探索进度
@@ -324,7 +324,7 @@
   // 找搭子：地图标记 + 聊天
   // =====================================================================
   let picking = null;
-  const bdMap = JD_MAP.tiles($("#bdMap"), { lng: 114.03, lat: 22.57, zoom: 11, labelZ: 99, farZ: 10.5, onMarker: (m) => m.plan && openPlan(m.plan), onTap: (ll) => { if (picking) { const pk = picking; picking = null; document.body.classList.remove("bd-pick"); composePlan(ll, pk); } } });
+  const bdMap = JD_MAP.tiles($("#bdMap"), { lng: 114.03, lat: 22.57, zoom: 11, labelZ: 99, farZ: 10, refZ: 12.5, pinK: 0.35, hideZ: 8.5, onMarker: (m) => m.plan && openPlan(m.plan), onTap: (ll) => { if (picking) { const pk = picking; picking = null; document.body.classList.remove("bd-pick"); composePlan(ll, pk); } } });
   function drawBuddy() {
     const ps = SOC.plans();
     bdMap.setPins(ps.map((p) => { const u = SOC.user(p.user);
