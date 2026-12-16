@@ -85,7 +85,7 @@
     el.innerHTML = `<div class="mv-tiles"><div class="mv-back"></div><div class="mv-cur"></div></div><div class="mv-pins"></div><a class="mv-attr" href="https://www.amap.com" target="_blank" rel="noopener">© 高德地图</a>`;
     const back = el.querySelector(".mv-back"), cur = el.querySelector(".mv-cur"), pins = el.querySelector(".mv-pins");
     const MINZ = opt.minZ || 3, MAXZ = opt.maxZ || 19;
-    let cx = mx(opt.lng || 113.93), cy = my(opt.lat || 22.53), z = opt.zoom || 15, W = 0, H = 0, zi = -1, list = [], anim = 0, moveT = 0;
+    let cx = mx(opt.lng || 113.93), cy = my(opt.lat || 22.53), z = opt.zoom || 15, W = 0, H = 0, zi = -1, list = [], anim = 0, moveT = 0, pend = null;
     const S = () => 256 * 2 ** z;
     const toScr = (lng, lat) => [W / 2 + (mx(lng) - cx) * S(), H / 2 + (my(lat) - cy) * S()];
     const toLL = (sx, sy) => ({ lng: lngOf(cx + (sx - W / 2) / S()), lat: latOf(cy + (sy - H / 2) / S()) });
@@ -97,6 +97,7 @@
     }
     function render() {
       const r = el.getBoundingClientRect(); W = r.width; H = r.height; if (!W) return;
+      if (pend) { const a = pend; pend = null; return fit(...a); } // 隐藏时要求的取景，等显示出来再做
       z = Math.min(MAXZ, Math.max(MINZ, z)); cy = Math.min(0.98, Math.max(0.02, cy));
       const nz = Math.min(18, Math.max(MINZ, Math.round(z)));
       if (nz !== zi) { // 换级：当前层先留作背景，新层加载完再清掉，避免闪白
@@ -138,7 +139,7 @@
       anim = requestAnimationFrame(step);
     }
     function fit(pts, pad = 60, maxZ = 17) {
-      if (!pts.length) return; const r = el.getBoundingClientRect(); W = r.width || W; H = r.height || H;
+      if (!pts.length) return; const r = el.getBoundingClientRect(); if (!r.width || !r.height) { pend = [pts, pad, maxZ]; return; } W = r.width; H = r.height; pend = null;
       const xs = pts.map((p) => mx(p.lng)), ys = pts.map((p) => my(p.lat)), dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
       const zz = Math.min(maxZ, Math.log2(Math.min((W - pad * 2) / Math.max(dx, 1e-9), (H - pad * 2) / Math.max(dy, 1e-9)) / 256));
       setView(lngOf((Math.max(...xs) + Math.min(...xs)) / 2), latOf((Math.max(...ys) + Math.min(...ys)) / 2), zz);
@@ -184,6 +185,7 @@
     new ResizeObserver(render).observe(el);
     const api = { setPins, setView, fit, render, el, toLL, get zoom() { return z; }, get center() { return { lng: lngOf(cx), lat: latOf(cy) }; },
       bounds() { const a = toLL(0, 0), b = toLL(W, H); return { minLng: a.lng, maxLng: b.lng, maxLat: a.lat, minLat: b.lat }; } };
+    el._map = api;
     return api;
   }
   g.JD_MAP = { create, tiles };
