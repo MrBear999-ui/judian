@@ -367,7 +367,7 @@
     c.fillText(clip(c, S.care.total ? `照顾到 ${S.care.ok}/${S.care.total}：` + okc.join("、") : "6 个打卡点 · 全部来自高德实测数据", 860), 108, 1118);
     c.fillText(clip(c, `${q.finish.rating ? "高德评分 " + q.finish.rating : ""}${q.finish.cost ? " · 人均 ¥" + q.finish.cost : ""}`, 860), 108, 1162);
     c.fillStyle = "rgba(255,255,255,.55)"; c.font = `400 24px ${F}`; c.fillText("聚点 · 把聚会变成一场城市探索 · 地点数据来自高德", 72, 1300);
-    c.fillText(location.origin + location.pathname, 72, 1342);
+    c.fillText(location.origin + location.pathname.replace(/app\.html$/, ""), 72, 1342);
     $("#xReportImg").src = cv.toDataURL("image/png");
     $("#xReportTxt").value = `【${st.title}】${R.area.name}城市探索赛结束！\n${q.teams.map((t, ti) => `${st.teamNames[ti]}：${race ? race.lines[ti].score : 0} 分（${t.stops.map((p) => p.name).join(" → ")}）`).join("\n")}\n终点一起吃：${q.finish.name}\n用「聚点」把下次聚会也变成一场探索 👉 ${location.origin + location.pathname}`;
     window.JD_UI && document.getElementById("reportModal").classList.add("on");
