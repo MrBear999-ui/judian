@@ -520,18 +520,17 @@
   }));
 
   // ---------- 实验室：基准实验 / 调用日志 / 用户反馈 ----------
+  // 照顾率实验：同样的片区和人，「不看偏好」vs 聚点（carebench.js，与 tests/quest.test.js 同一方法）
   let benchCache = null;
-  const bench = () => benchCache || (benchCache = A.benchmark(D, 300, 7));
+  const bench = () => benchCache || (benchCache = window.JD_CAREBENCH.run(window.JD_QUEST, window.JD_AI, window.JD_EXPLORE.areas));
   function renderBench() {
-    const b = bench(), rows = [["host", "约在发起人附近", "#94a3b8"], ["center", "约在几何中心最近的店", "#7aa2ff"], ["ours", "聚点算法", "url(#ringGrad)"]];
-    const metric = (key, label, unit, better) => {
-      const mx = Math.max(...rows.map(([k]) => b[k][key]), 1);
-      return `<div class="bm"><div class="bm-h"><b>${label}</b><span>${better}</span></div>${rows.map(([k, n, c]) => `<div class="bm-r ${k}"><span>${n}</span><i><em style="width:${(b[k][key] / mx) * 100}%;${k === "ours" ? "" : `background:${c}`}"></em></i><b>${b[k][key]}${unit}</b></div>`).join("")}</div>`;
-    };
-    const cut = Math.round((1 - b.ours.max / b.host.max) * 100);
-    $("#labBench").innerHTML = `<div class="bm-sum"><div><b>−${cut}%</b><span>最远者通勤（对比发起人附近）</span></div><div><b>${b.host.fair} → ${b.ours.fair}</b><span>平均公平指数</span></div><div><b>${b.winRate}%</b><span>场景里最远者少跑 ≥10 分钟</span></div></div>
-      ${metric("max", "最远者通勤", " 分", "越短越好")}${metric("gap", "最快与最慢相差", " 分", "越小越好")}${metric("fair", "公平指数", "", "越高越好")}${metric("avg", "平均通勤", " 分", "越短越好")}${metric("queue", "到店排队", " 分", "越短越好")}
-      <p class="bm-note">实验设置：在示例数据上随机生成 ${b.ours.n} 组 3–6 人聚会（出发地、品类、出行方式、时段随机，固定随机种子 7），三种方法用同一套通勤估算比较。聚点在 ${b.notWorse}% 的场景里最远者通勤不长于“几何中心”方法；代价是平均通勤比几何中心多约 ${(b.ours.avg - b.center.avg).toFixed(1)} 分钟——这是有意把时间匀给最远的人。复现：<code>node tests/algo.test.js</code></p>`;
+    const b = bench(), s = b.side;
+    const bar = (v, ours) => `<i><em style="width:${v}%;${ours ? "" : "background:#94a3b8"}"></em></i><b>${v}%</b>`;
+    $("#labBench").innerHTML = `<div class="bm-sum"><div><b>${b.ours}%</b><span>偏好被照顾到（聚点）</span></div><div><b>${b.base}%</b><span>不看偏好时</span></div><div><b>${b.groups} 组</b><span>随机聚会 · ${b.prefs} 条偏好</span></div></div>
+      <p class="lab-sub">在 3 个高德实测快照片区（南头古城、蛇口海上世界、华侨城创意园）上随机生成聚会：4–7 人，上午 / 下午 / 晚上，约 6 成的人带一个偏好。同样的片区和人比较两种做法：<b>不看偏好</b>（只按评分选点、按顺序交替分队）和<b>聚点</b>（偏好加分、避开不合适的地点、按偏好分队）。每个人的每条偏好按同一套规则判断有没有被照顾到。</p>
+      <div class="bm"><div class="bm-h"><b>每种偏好的照顾率</b><span>灰色 = 不看偏好 · 蓝色 = 聚点</span></div>${b.byPref.map((x) => `<div class="bm-r"><span>${x.ic} ${x.label}<small> ${x.n} 条</small></span>${bar(x.base, false)}</div><div class="bm-r ours"><span></span>${bar(x.ours, true)}</div>`).join("")}</div>
+      <table class="tb"><tr><th>副作用</th><th>不看偏好</th><th>聚点</th></tr><tr><td>打卡点平均评分</td><td>${s.base.rating}</td><td>${s.ours.rating}</td></tr><tr><td>终点餐厅人均</td><td>¥${s.base.cost}</td><td>¥${s.ours.cost}</td></tr><tr><td>两队步行时间差</td><td>${s.base.gap} 分钟</td><td>${s.ours.gap} 分钟</td></tr></table>
+      <p class="bm-note">说明：数据是高德实测快照（真实地点、评分、人均）；聚会和偏好是随机生成的，随机种子 ${b.seed}，<code>node tests/quest.test.js</code> 可复现。照顾到偏好几乎没有牺牲评分和两队均衡，终点人均反而下降（有人想省钱时会选便宜的店）。</p>`;
   }
   function renderLog() {
     const L = AM.log.slice().reverse();
@@ -547,21 +546,20 @@
       : `<p class="empty-log">还没有反馈。算出聚点后点结果下方的「👍 靠谱 / 👎 不太行」，反馈只保存在本机浏览器，可导出。</p>`;
   }
   // 命令行版（cli/judian.mjs）用高德 Web 服务在真实数据上跑出的结果，汇总在 cli/out/summary.json
+  // 城市探索智能体（cli/explore.mjs）用高德 Web 服务 + 大模型在真实城市跑出的结果，汇总在 cli/out/explore_summary.json
   async function renderReal() {
     const box = $("#labReal");
     let S;
-    try { S = await (await fetch("cli/out/summary.json", { cache: "no-store" })).json(); }
-    catch (e) { box.innerHTML = `<p class="empty-log">读取不到实测结果（直接双击打开 index.html 时浏览器不允许读取本地文件，请用在线链接或本地服务器打开）。</p>`; return; }
-    const sign = (v) => (v > 0 ? "−" + v : v < 0 ? "+" + -v : "0");
-    box.innerHTML = `<p class="lab-sub">用高德 Web 服务在深圳真实地址上跑的 ${S.runs.length} 个任务：地理编码、周边搜索、公交路线规划全部来自高德，共调用 ${S.calls} 次，成功 ${S.ok} 次。复现：<code>node cli/judian.mjs cli/tasks/xxx.json</code></p>`
-      + S.runs.map((r) => `<div class="real">
-        <div class="real-h"><b>${esc(r.nl)}</b><span>${r.members.map((m) => esc(m.name + "·" + m.addr.replace(/^深圳市.{2,3}区/, ""))).join("　")}</span></div>
-        <table class="tb"><tr><th>方案</th><th>场所</th><th>最远</th><th>平均</th><th>快慢差</th><th>公平指数</th><th>人均</th></tr>
-        ${[["约在发起人附近", r.host], ["几何中心最近的店", r.center], ["聚点首选", r.top[0]]].filter((x) => x[1]).map(([n, x], i) => `<tr class="${i === 2 ? "ours" : ""}"><td>${n}</td><td>${esc(x.venue.name)}</td><td>${x.max} 分</td><td>${Math.round(x.avg)} 分</td><td>${x.max - Math.min(...x.times)} 分</td><td>${x.fair}</td><td>${x.venue.price ? "¥" + x.venue.price : "-"}</td></tr>`).join("")}
-        </table>
-        ${r.host ? `<p class="real-c">对比发起人附近：最远者 ${sign(r.host.max - r.top[0].max)} 分钟 · 快慢差 ${r.host.max - Math.min(...r.host.times)} → ${r.top[0].max - Math.min(...r.top[0].times)} 分钟 · 公平指数 ${r.host.fair} → ${r.top[0].fair}</p>` : ""}
-      </div>`).join("")
-      + `<p class="bm-note">说明：真实数据里，“约在发起人附近”有时最远者时间并不长（例如发起人恰好在地铁枢纽），聚点的主要收益是把大家的通勤拉平、并匹配预算；完整调用日志见 cli/out/。</p>`;
+    try { S = await (await fetch("cli/out/explore_summary.json", { cache: "no-store" })).json(); }
+    catch (e) { box.innerHTML = `<p class="empty-log">读取不到实测结果（请用在线链接或本地服务器打开）。</p>`; return; }
+    const R = S.runs, calls = R.reduce((t, r) => t + r.amap.calls, 0), ok = R.reduce((t, r) => t + r.amap.ok, 0);
+    box.innerHTML = `<p class="lab-sub">用命令行版 <code>cli/explore.mjs</code>（与网页同一套 ai.js / quest.js）在 ${[...new Set(R.map((r) => r.city))].join("、")} 的 ${R.length} 个真实片区上运行：地点、评分、人均、天气全部来自高德 Web 服务实时调用（共 ${calls} 次，成功 ${ok} 次），需求理解和任务卡由大模型完成。换城市只需要改一句话里的片区名和 <code>--city</code>。</p>`
+      + R.map((r) => `<div class="real"><div class="real-h"><b>${esc(r.city)} · ${esc(r.area)}${r.title ? ` ·「${esc(r.title)}」` : ""}</b><span>${esc(r.nl)}</span></div>
+        <table class="tb"><tr><th>高德调用</th><th>候选地点</th><th>天气</th><th>大模型</th><th>照顾每个人</th></tr>
+        <tr><td>${r.amap.ok}/${r.amap.calls} 成功</td><td>${r.candidates} 个</td><td>${esc(r.weather)}</td><td>${r.llm ? `${r.llm.calls} 次 · ${r.llm.tokens} tokens` : "—"}</td><td>${r.care ? `${r.care.ok}/${r.care.total}` : "—"}</td></tr></table>
+        ${r.teams.map((t) => `<p class="real-c"><b>${esc(t.name)}</b>：集合「${esc(r.start || "")}」→ ${t.stops.map((p) => `${esc(p.name)}（${p.rating || "—"}分）`).join(" → ")} → 终点「${esc(r.finish ? r.finish.name : "")}」</p>`).join("")}
+        ${r.care ? `<p class="real-c">${r.care.items.map((x) => `${x.ok ? "✓" : "✗"} ${esc(x.who)} ${esc(x.label)}：${esc(x.note)}`).join("　")}</p>` : ""}</div>`).join("")
+      + `<p class="bm-note">每次运行的完整记录（每一步、路线、任务卡、高德调用日志、大模型用量，不含 Key）在 cli/out/explore_*.json。</p>`;
   }
   function openLab(tab = "bench") {
     $$(".lab-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
@@ -574,10 +572,12 @@
   const download = (name, obj) => { const a = document.createElement("a"); a.download = name; a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   $("#exportLog").onclick = () => download("聚点_高德调用日志.json", AM.log);
   $("#exportFb").onclick = () => download("聚点_用户反馈.json", fbList());
-  $("#exportBench").onclick = () => download("聚点_基准实验.json", bench());
+  $("#exportBench").onclick = () => download("聚点_照顾率实验.json", bench());
   AM.onLog(() => { if ($("#labModal").classList.contains("on") && !$('[data-pane="log"]').hidden) renderLog(); });
   function renderHeroStats() {
-    const b = bench();
+    // 旧版「公平选址」首页的数字；这个首页在手机三玩法界面里已隐藏，不再计算
+    if (!$("#meetMain") || !$("#meetMain").offsetParent) return;
+    const b = A.benchmark(D, 300, 7);
     $("#hsMax").textContent = `−${Math.round((1 - b.ours.max / b.host.max) * 100)}%`;
     $("#hsFair").textContent = `+${Math.round(b.ours.fair - b.host.fair)}`;
     $("#hsN").textContent = b.ours.n;

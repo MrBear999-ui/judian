@@ -1,0 +1,484 @@
+{
+ "nl": "4个人周日下午在成都宽窄巷子玩，人均120，小李不吃辣，阿杰想拍照",
+ "time": "2026-12-16T12:02:04.490Z",
+ "city": "成都",
+ "live": true,
+ "intent": {
+  "people": 4,
+  "area": "宽窄巷子",
+  "city": "成都",
+  "hour": 14,
+  "budget": 120,
+  "vibe": "",
+  "names": [
+   "小李",
+   "阿杰"
+  ],
+  "prefs": [
+   {
+    "who": "小李",
+    "pref": "nospicy"
+   },
+   {
+    "who": "阿杰",
+    "pref": "photo"
+   }
+  ]
+ },
+ "weather": {
+  "weather": "多云",
+  "temp": 3,
+  "wind": "北风≤3级",
+  "humidity": 89,
+  "time": "2026-12-16 19:36:43"
+ },
+ "steps": [
+  {
+   "id": "parse",
+   "title": "理解需求",
+   "by": "大模型",
+   "status": "done",
+   "lines": [
+    "qwen-plus · 6004 ms · 331 tokens",
+    "4 人 · 宽窄巷子 · 14 点 · 人均 ¥120 · 小李不吃辣、阿杰想拍照"
+   ]
+  },
+  {
+   "id": "gather",
+   "title": "调用高德取数",
+   "by": "大模型 + 高德工具",
+   "status": "done",
+   "lines": [
+    "maps_text_search「宽窄巷子」→ 宽窄巷子景区 104.0533,30.6639",
+    "maps_around_search 景点 → 50 个",
+    "maps_around_search 咖啡甜品 → 50 个",
+    "maps_around_search 玩乐 → 50 个",
+    "maps_around_search 逛逛 → 23 个",
+    "maps_around_search 美食 → 50 个",
+    "maps_weather → 多云 3℃",
+    "AI 小结：宽窄巷子适合4人打卡赛：景点丰富、咖啡美食多，人均120元够用，天气适宜。"
+   ]
+  },
+  {
+   "id": "plan",
+   "title": "算法编排路线",
+   "by": "聚点算法",
+   "status": "done",
+   "lines": [
+    "候选 210 个 → 合格 14 个 → 两队各 3 站，步行 2204 / 2166 米，均衡度 98",
+    "按偏好避开：川菜、湘菜、湖南、麻辣、火锅、串串",
+    "照顾偏好：不吃辣、想拍照 —— 合适的地点加分，分队时把人分到合适的一队"
+   ]
+  },
+  {
+   "id": "story",
+   "title": "AI 写任务卡",
+   "by": "大模型",
+   "status": "done",
+   "lines": [
+    "qwen-plus · 16912 ms · 7 张任务卡"
+   ]
+  }
+ ],
+ "quest": {
+  "start": {
+   "id": "B001C7YCM4",
+   "name": "宽窄巷子景区",
+   "cat": "sight",
+   "type": "旅游景点",
+   "lng": 104.053307,
+   "lat": 30.663869,
+   "rating": 4.8,
+   "cost": null,
+   "open": "24小时营业"
+  },
+  "finish": {
+   "id": "B0GKUCHY8R",
+   "name": "金三顺烤肉(支矶石街小区店)",
+   "cat": "food",
+   "type": "韩国料理",
+   "lng": 104.053956,
+   "lat": 30.665278,
+   "rating": 4.4,
+   "cost": 69,
+   "open": "11:00-22:00"
+  },
+  "balance": 98,
+  "pool": 14,
+  "avoid": [
+   "川菜|湘菜|湖南|麻辣|火锅|串串|冒菜|重庆|贵州"
+  ],
+  "rain": false,
+  "teams": [
+   {
+    "m": 2204,
+    "walk": 30,
+    "total": 105,
+    "stops": [
+     {
+      "id": "B0FFHHHXGE",
+      "name": "宽窄巷子步行街",
+      "cat": "shop",
+      "type": "道路名",
+      "lng": 104.053517,
+      "lat": 30.663448,
+      "rating": 4.7,
+      "cost": null,
+      "open": "10:00-22:00"
+     },
+     {
+      "id": "B0J39B884N",
+      "name": "广泰门(人民公园店)",
+      "cat": "cafe",
+      "type": "糕饼店",
+      "lng": 104.055338,
+      "lat": 30.658227,
+      "rating": 4.5,
+      "cost": 31,
+      "open": "09:00-22:00 10:00-22:30"
+     },
+     {
+      "id": "B001C7WBOX",
+      "name": "成都画院",
+      "cat": "sight",
+      "type": "美术馆",
+      "lng": 104.051978,
+      "lat": 30.665293,
+      "rating": 4.6,
+      "cost": null,
+      "open": "10:00-19:00"
+     }
+    ]
+   },
+   {
+    "m": 2166,
+    "walk": 29,
+    "total": 104,
+    "stops": [
+     {
+      "id": "B0FFLKIZT3",
+      "name": "协盛隆川饼(人民公园店)",
+      "cat": "cafe",
+      "type": "糕饼店",
+      "lng": 104.05541,
+      "lat": 30.658417,
+      "rating": 4.5,
+      "cost": 20,
+      "open": "08:30-22:00"
+     },
+     {
+      "id": "B0I1ZHJL1S",
+      "name": "028.C青年创意社区",
+      "cat": "fun",
+      "type": "娱乐场所",
+      "lng": 104.05811,
+      "lat": 30.661935,
+      "rating": 4.6,
+      "cost": null,
+      "open": ""
+     },
+     {
+      "id": "B001C8UBZO",
+      "name": "宽窄巷子东广场",
+      "cat": "sight",
+      "type": "城市广场",
+      "lng": 104.055681,
+      "lat": 30.663117,
+      "rating": 4.6,
+      "cost": null,
+      "open": "10:00-20:00"
+     }
+    ]
+   }
+  ]
+ },
+ "story": {
+  "title": "宽窄寻味记",
+  "intro": "多云微凉，漫步宽窄巷子青砖灰瓦间，开启一场烟火与艺术的轻打卡之旅。",
+  "teamNames": [
+   "青砖队",
+   "灰瓦队"
+  ],
+  "tasks": {
+   "B0FFHHHXGE": {
+    "task": "在步行街青石板路中央，用手机拍一张双人剪影照（一人比‘宽’字手势，一人比‘窄’字",
+    "why": "宽窄巷子核心地标，4.7分高分步行街，光影层次丰富适合拍照",
+    "ai": true
+   },
+   "B0J39B884N": {
+    "task": "每人选一款无辣馅料的广泰门糕点（如玫瑰酥、椒盐桃酥），合影并说出名字",
+    "why": "4.5分老字号糕饼店，人均31元，小李可安心品尝非辣选项",
+    "ai": true
+   },
+   "B001C7WBOX": {
+    "task": "在画院庭院拱门下，用手机框取一幅‘画中画’：一人静立当‘画中人’，另一人手持手机",
+    "why": "4.6分美术馆，静谧古建空间，构图感强，契合阿杰拍照需求",
+    "ai": true
+   },
+   "B0FFLKIZT3": {
+    "task": "在协盛隆川饼店门口，用三块不同形状的川饼（如圆酥、方糕、卷饼）摆出一个笑脸图案并",
+    "why": "4.5分亲民糕饼店，人均20元，造型趣味足，小朋友也爱参与",
+    "ai": true
+   },
+   "B0I1ZHJL1S": {
+    "task": "在028.C社区涂鸦墙前，两人合作完成‘定格跳’合影（双脚离地瞬间）",
+    "why": "4.6分青年创意空间，涂鸦背景鲜活，动态拍照出片率高",
+    "ai": true
+   },
+   "B001C8UBZO": {
+    "task": "在东广场铜钱雕塑旁，四人围圈同步做‘宽窄伸展’：双臂展开喊‘宽’，收拢喊‘窄’，",
+    "why": "4.6分开放式广场，空间开阔安全，动作简单有节奏感",
+    "ai": true
+   },
+   "B0GKUCHY8R": {
+    "task": "在金三顺烤肉店招牌下，用手机拍一张‘假装吃韩餐’趣味合照（手捧空纸袋作托盘状，不",
+    "why": "4.4分韩餐店，招牌醒目易识别，避免入店消费且满足拍照需求",
+    "ai": true
+   }
+  }
+ },
+ "care": {
+  "teams": [
+   [
+    "我",
+    "阿杰"
+   ],
+   [
+    "小李",
+    "同伴3"
+   ]
+  ],
+  "items": [
+   {
+    "who": "阿杰",
+    "pref": "photo",
+    "label": "想拍照",
+    "ic": "📸",
+    "team": 0,
+    "ok": true,
+    "note": "「宽窄巷子步行街」「广泰门(人民公园店)」「成都画院」适合拍照"
+   },
+   {
+    "who": "小李",
+    "pref": "nospicy",
+    "label": "不吃辣",
+    "ic": "🌶️",
+    "team": 1,
+    "ok": true,
+    "note": "终点「金三顺烤肉(支矶石街小区店)」不是辣菜"
+   }
+  ],
+  "ok": 2,
+  "total": 2
+ },
+ "llm": {
+  "calls": 6,
+  "tokens": 7959,
+  "ms": 42583,
+  "model": "qwen-plus"
+ },
+ "candidates": 210,
+ "log": [
+  {
+   "t": "20:00:51",
+   "kind": "maps_text_search",
+   "api": "/v5/place/text",
+   "mcp": "maps_text_search",
+   "params": {
+    "keywords": "宽窄巷子",
+    "region": "成都",
+    "city_limit": "true",
+    "page_size": 5
+   },
+   "status": "成功",
+   "ms": 4048,
+   "n": 5,
+   "live": true
+  },
+  {
+   "t": "20:01:07",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "110000|140100|140200|140400|140500|140600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 3763,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "20:01:11",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "110000|140100|140200|140400|140500|140600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 3502,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "20:01:15",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "050500|050800|050900",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 3696,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "20:01:18",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "050500|050800|050900",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 3751,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "20:01:22",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "080300|080500|080600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 3946,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "20:01:26",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "080300|080500|080600",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 3870,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "20:01:30",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "061205|060900|061000",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 4014,
+   "n": 23,
+   "live": true
+  },
+  {
+   "t": "20:01:34",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "050100|050200|050300",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 1,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 3876,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "20:01:38",
+   "kind": "maps_around_search",
+   "api": "/v5/place/around",
+   "mcp": "maps_around_search",
+   "params": {
+    "location": "104.053307,30.663869",
+    "radius": 1200,
+    "types": "050100|050200|050300",
+    "sortrule": "weight",
+    "page_size": 25,
+    "page_num": 2,
+    "show_fields": "business,photos"
+   },
+   "status": "成功",
+   "ms": 3555,
+   "n": 25,
+   "live": true
+  },
+  {
+   "t": "20:01:45",
+   "kind": "maps_weather",
+   "api": "/v3/weather/weatherInfo",
+   "mcp": "maps_weather",
+   "params": {
+    "city": "510105",
+    "extensions": "base"
+   },
+   "status": "成功",
+   "ms": 3472,
+   "n": 1,
+   "live": true
+  }
+ ]
+}

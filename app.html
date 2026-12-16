@@ -95,7 +95,7 @@ if(self!==top)document.documentElement.classList.add("framed")})();
   </div>
   <button class="iconbtn install" id="installBtn" hidden title="安装到桌面 / 主屏幕" aria-label="安装应用"><svg class="i"><use href="#i-download"/></svg><span>安装</span></button>
   <button class="iconbtn" id="motionBtn" aria-label="动效开关"><svg class="i"><use href="#i-spark"/></svg></button>
-  <button class="iconbtn" data-lab="bench" title="实验室：基准实验 / 调用日志 / 用户反馈" aria-label="实验室"><svg class="i"><use href="#i-lab"/></svg></button>
+  <button class="iconbtn" data-lab="bench" title="实验室：照顾率实验 / 真实城市实测 / 调用日志 / 用户反馈" aria-label="实验室"><svg class="i"><use href="#i-lab"/></svg></button>
   <button class="iconbtn" id="openSettings" title="接入高德 Key" aria-label="接入高德 Key"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>
 
@@ -401,7 +401,7 @@ if(self!==top)document.documentElement.classList.add("framed")})();
 <div class="modal" id="labModal" role="dialog" aria-modal="true" aria-label="实验室">
   <div class="sheet">
     <div class="sheet-hd"><h3>实验室 · 可复现的证据</h3><button class="iconbtn" data-close="labModal" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <div class="lab-tabs" role="tablist"><button data-tab="bench" class="on">基准实验</button><button data-tab="real">高德实测</button><button data-tab="log">高德调用日志</button><button data-tab="fb">用户反馈</button></div>
+    <div class="lab-tabs" role="tablist"><button data-tab="bench" class="on">照顾率实验</button><button data-tab="real">真实城市实测</button><button data-tab="log">高德调用日志</button><button data-tab="fb">用户反馈</button></div>
     <div class="lab-pane" data-pane="bench"><div id="labBench"></div><div class="lab-act"><button class="btn ghost sm" id="exportBench"><svg class="i"><use href="#i-download"/></svg>导出实验结果 JSON</button></div></div>
     <div class="lab-pane" data-pane="real" hidden><div id="labReal"></div></div>
     <div class="lab-pane" data-pane="log" hidden>
@@ -436,7 +436,7 @@ if(self!==top)document.documentElement.classList.add("framed")})();
     <div class="dw-list">
       <button id="dwMine"><svg class="i"><use href="#i-users"/></svg><span><b>我的足迹</b><small>探索过的地方、发布、获赞、关注</small></span></button>
       <button data-go="#openSettings"><svg class="i"><use href="#i-gear"/></svg><span><b>接入高德与大模型</b><small>填自己的 Key，现场真实调用</small></span></button>
-      <button data-go="[data-lab]"><svg class="i"><use href="#i-lab"/></svg><span><b>实验室</b><small>基准实验 · 调用日志 · 用户反馈</small></span></button>
+      <button data-go="[data-lab]"><svg class="i"><use href="#i-lab"/></svg><span><b>实验室</b><small>照顾率实验 · 真实城市实测 · 调用日志</small></span></button>
       <button data-go="#installBtn"><svg class="i"><use href="#i-download"/></svg><span><b>安装到桌面</b><small>像 App 一样打开，离线也能看示例</small></span></button>
       <button data-go="#motionBtn"><svg class="i"><use href="#i-spark"/></svg><span><b>动效</b><small id="dwMotion">开</small></span></button>
       <div class="dw-seg"><small>聚会选点的数据</small><div><button data-go="#modeDemo">示例数据</button><button data-go="#modeLive">高德实时</button></div></div>
@@ -453,7 +453,8 @@ if(self!==top)document.documentElement.classList.add("framed")})();
 <script src="explore_data.js?v=1"></script>
 <script src="quest.js?v=3"></script>
 <script src="ai.js?v=3"></script>
-<script src="app.js?v=8"></script>
+<script src="carebench.js?v=1"></script>
+<script src="app.js?v=9"></script>
 <script src="explore.js?v=5"></script>
 <script src="buddy.js?v=10"></script>
 <script src="fx.js?v=7"></script>

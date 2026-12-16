@@ -1,0 +1,367 @@
+{
+ "made": "2026-12-16T12:12:36.911Z",
+ "runs": [
+  {
+   "file": "explore_20261215161632.json",
+   "time": "2026-12-15T16:16:32.731Z",
+   "nl": "5个人周六下午在南头古城玩，人均150，小王不吃辣，阿琳想拍照，老陈带娃",
+   "city": "深圳",
+   "live": true,
+   "area": "南头古城",
+   "people": 5,
+   "weather": "阴 19°C",
+   "candidates": 233,
+   "amap": {
+    "calls": 12,
+    "ok": 12,
+    "ms": 23702,
+    "apis": [
+     "maps_geo",
+     "maps_around_search",
+     "maps_weather"
+    ]
+   },
+   "llm": {
+    "calls": 6,
+    "tokens": 7078,
+    "ms": 30935,
+    "model": "qwen-plus"
+   },
+   "title": "南头古城探秘记",
+   "start": "南头古城",
+   "finish": {
+    "name": "南山宴·江浙菜果木烤鸭",
+    "rating": 4.7,
+    "cost": 135
+   },
+   "teams": [
+    {
+     "name": "青砖队",
+     "stops": [
+      {
+       "name": "AWESOME COOKIE(韩国 甜品咖啡)",
+       "rating": 4.6,
+       "cat": "cafe"
+      },
+      {
+       "name": "南山文体中心聚橙剧院",
+       "rating": 4.8,
+       "cat": "fun"
+      },
+      {
+       "name": "南山图书馆",
+       "rating": 5,
+       "cat": "sight"
+      }
+     ],
+     "walk": 29
+    },
+    {
+     "name": "灰瓦队",
+     "stops": [
+      {
+       "name": "集福咖啡(南头古城店)",
+       "rating": 4.6,
+       "cat": "cafe"
+      },
+      {
+       "name": "南山文体中心",
+       "rating": 4.8,
+       "cat": "fun"
+      },
+      {
+       "name": "南山博物馆",
+       "rating": 4.7,
+       "cat": "sight"
+      }
+     ],
+     "walk": 28
+    }
+   ],
+   "care": null
+  },
+  {
+   "file": "explore_20261215162819.json",
+   "time": "2026-12-15T16:28:19.014Z",
+   "nl": "4个人周六下午去永庆坊玩，人均100，小美不吃辣，大家想拍照",
+   "city": "广州",
+   "live": true,
+   "area": "永庆坊",
+   "people": 4,
+   "weather": "阴 14°C",
+   "candidates": 228,
+   "amap": {
+    "calls": 12,
+    "ok": 12,
+    "ms": 23300,
+    "apis": [
+     "maps_text_search",
+     "maps_around_search",
+     "maps_weather"
+    ]
+   },
+   "llm": {
+    "calls": 6,
+    "tokens": 7693,
+    "ms": 31125,
+    "model": "qwen-plus"
+   },
+   "title": "永庆坊寻味打卡",
+   "start": "永庆坊",
+   "finish": {
+    "name": "回乡鸡锅(恩宁路店)",
+    "rating": 4.6,
+    "cost": 79
+   },
+   "teams": [
+    {
+     "name": "醒狮队",
+     "stops": [
+      {
+       "name": "广州非遗街区(永庆坊)",
+       "rating": 4.6,
+       "cat": "sight"
+      },
+      {
+       "name": "上下九商业步行街",
+       "rating": 4.7,
+       "cat": "shop"
+      },
+      {
+       "name": "钟书阁(永庆坊店)",
+       "rating": 4.6,
+       "cat": "cafe"
+      }
+     ],
+     "walk": 35
+    },
+    {
+     "name": "满洲窗队",
+     "stops": [
+      {
+       "name": "粤剧艺术博物馆",
+       "rating": 4.7,
+       "cat": "sight"
+      },
+      {
+       "name": "华林玉器街(康王南路店)",
+       "rating": 4.5,
+       "cat": "shop"
+      },
+      {
+       "name": "莲香楼(总店)",
+       "rating": 4.6,
+       "cat": "cafe"
+      }
+     ],
+     "walk": 34
+    }
+   ],
+   "care": null
+  },
+  {
+   "file": "explore_20261215163526.json",
+   "time": "2026-12-15T16:35:26.547Z",
+   "nl": "6个人周五晚上去蛇口海上世界，人均120，小雅带娃，阿杰不喝酒，Momo想安静聊天，小周想省钱",
+   "city": "深圳",
+   "live": true,
+   "area": "蛇口海上世界",
+   "people": 6,
+   "weather": "阴 19°C",
+   "candidates": 209,
+   "amap": {
+    "calls": 11,
+    "ok": 11,
+    "ms": 20977,
+    "apis": [
+     "maps_text_search",
+     "maps_around_search",
+     "maps_weather"
+    ]
+   },
+   "llm": {
+    "calls": 6,
+    "tokens": 7861,
+    "ms": 32414,
+    "model": "qwen-plus"
+   },
+   "title": "海上世界亲子漫游",
+   "start": "海上世界音乐喷泉",
+   "finish": {
+    "name": "久邻JOOIN·家常小馆(海上世界店)",
+    "rating": 4.5,
+    "cost": 63
+   },
+   "teams": [
+    {
+     "name": "海浪队",
+     "stops": [
+      {
+       "name": "不止面包(水产楼店)",
+       "rating": 4.6,
+       "cat": "cafe"
+      },
+      {
+       "name": "正在生活(意库店)",
+       "rating": 4.5,
+       "cat": "cafe"
+      },
+      {
+       "name": "PETITREE",
+       "rating": null,
+       "cat": "sight"
+      }
+     ],
+     "walk": 28
+    },
+    {
+     "name": "云朵队",
+     "stops": [
+      {
+       "name": "WAVVECOFFEE",
+       "rating": 4.6,
+       "cat": "cafe"
+      },
+      {
+       "name": "女娲滨海公园",
+       "rating": 4.6,
+       "cat": "sight"
+      },
+      {
+       "name": "浮流咖啡",
+       "rating": 4.6,
+       "cat": "cafe"
+      }
+     ],
+     "walk": 29
+    }
+   ],
+   "care": {
+    "ok": 4,
+    "total": 4,
+    "items": [
+     {
+      "who": "阿杰",
+      "label": "不喝酒",
+      "ok": true,
+      "note": "路线上没有酒吧"
+     },
+     {
+      "who": "小雅",
+      "label": "带娃",
+      "ok": true,
+      "note": "「女娲滨海公园」适合孩子，步行较短"
+     },
+     {
+      "who": "Momo",
+      "label": "想安静聊天",
+      "ok": true,
+      "note": "「WAVVECOFFEE」「浮流咖啡」可以坐下来聊天"
+     },
+     {
+      "who": "小周",
+      "label": "想省钱",
+      "ok": true,
+      "note": "全程人均约 ¥118，在预算 ¥120 内"
+     }
+    ]
+   }
+  },
+  {
+   "file": "explore_20261216120204.json",
+   "time": "2026-12-16T12:02:04.490Z",
+   "nl": "4个人周日下午在成都宽窄巷子玩，人均120，小李不吃辣，阿杰想拍照",
+   "city": "成都",
+   "live": true,
+   "area": "宽窄巷子",
+   "people": 4,
+   "weather": "多云 3°C",
+   "candidates": 210,
+   "amap": {
+    "calls": 11,
+    "ok": 11,
+    "ms": 41493,
+    "apis": [
+     "maps_text_search",
+     "maps_around_search",
+     "maps_weather"
+    ]
+   },
+   "llm": {
+    "calls": 6,
+    "tokens": 7959,
+    "ms": 42583,
+    "model": "qwen-plus"
+   },
+   "title": "宽窄寻味记",
+   "start": "宽窄巷子景区",
+   "finish": {
+    "name": "金三顺烤肉(支矶石街小区店)",
+    "rating": 4.4,
+    "cost": 69
+   },
+   "teams": [
+    {
+     "name": "青砖队",
+     "stops": [
+      {
+       "name": "宽窄巷子步行街",
+       "rating": 4.7,
+       "cat": "shop"
+      },
+      {
+       "name": "广泰门(人民公园店)",
+       "rating": 4.5,
+       "cat": "cafe"
+      },
+      {
+       "name": "成都画院",
+       "rating": 4.6,
+       "cat": "sight"
+      }
+     ],
+     "walk": 30
+    },
+    {
+     "name": "灰瓦队",
+     "stops": [
+      {
+       "name": "协盛隆川饼(人民公园店)",
+       "rating": 4.5,
+       "cat": "cafe"
+      },
+      {
+       "name": "028.C青年创意社区",
+       "rating": 4.6,
+       "cat": "fun"
+      },
+      {
+       "name": "宽窄巷子东广场",
+       "rating": 4.6,
+       "cat": "sight"
+      }
+     ],
+     "walk": 29
+    }
+   ],
+   "care": {
+    "ok": 2,
+    "total": 2,
+    "items": [
+     {
+      "who": "阿杰",
+      "label": "想拍照",
+      "ok": true,
+      "note": "「宽窄巷子步行街」「广泰门(人民公园店)」「成都画院」适合拍照"
+     },
+     {
+      "who": "小李",
+      "label": "不吃辣",
+      "ok": true,
+      "note": "终点「金三顺烤肉(支矶石街小区店)」不是辣菜"
+     }
+    ]
+   }
+  }
+ ]
+}
