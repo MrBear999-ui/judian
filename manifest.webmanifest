@@ -1,7 +1,7 @@
 {
-  "name": "聚点 · 把聚会变成一场城市探索",
+  "name": "聚点 · 一起去城市里玩",
   "short_name": "聚点",
-  "description": "一句话约人，AI 调用高德规划分队打卡路线，终点一起吃饭；也能公平选聚会地点、找顺路搭子。",
+  "description": "身边的高德实时地图找好玩的地方，AI 一句话排出照顾每个人的路线，在地图上约搭子。",
   "lang": "zh-CN",
   "start_url": "./app.html?source=pwa",
   "scope": "./",
