@@ -1075,3 +1075,7 @@ body.bd-pick .bd-pickbar{display:block}body.bd-pick #bdMap{cursor:crosshair}
 .pl-fol{display:flex;align-items:center;gap:8px;margin:10px 0 2px;padding:8px 10px;border-radius:12px;background:#fff0f3;color:#c2264a;font-size:13px;font-weight:700}
 .pl-fol .avs{display:flex}.pl-fol .avs img{width:24px;height:24px;border-radius:50%;border:2px solid #fff;margin-left:-8px}.pl-fol .avs img:first-child{margin-left:0}
 .pf-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;background:#ff5a7a;color:#fff;font-size:10px;font-weight:800;vertical-align:1px}
+/* 点按钮、导航、地图点位时不要浏览器默认的黑色焦点框和点击高亮 */
+html{-webkit-tap-highlight-color:transparent}
+button,a,[role=button],.pin,.mv{outline:none!important}
+button:focus,button:focus-visible,a:focus,a:focus-visible,.pin:focus,.pin:focus-visible{outline:none!important}
