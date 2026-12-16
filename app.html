@@ -21,7 +21,7 @@ if(self!==top)document.documentElement.classList.add("framed")})();
 <script>if(localStorage.getItem("jd_motion")==="calm")document.documentElement.classList.add("calm")</script>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <!-- 图标 -->
@@ -47,6 +47,7 @@ if(self!==top)document.documentElement.classList.add("framed")})();
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 10h.01M10 10h.01M13 10h.01M16 10h.01M8 14h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
@@ -96,8 +97,7 @@ if(self!==top)document.documentElement.classList.add("framed")})();
   <button class="iconbtn" id="motionBtn" aria-label="动效开关"><svg class="i"><use href="#i-spark"/></svg></button>
   <button class="iconbtn" data-lab="bench" title="实验室：基准实验 / 调用日志 / 用户反馈" aria-label="实验室"><svg class="i"><use href="#i-lab"/></svg></button>
   <button class="iconbtn" id="openSettings" title="接入高德 Key" aria-label="接入高德 Key"><svg class="i"><use href="#i-gear"/></svg></button>
-  <button class="newbtn" id="newBtn" aria-label="发起新的局" title="发起新的局"><svg class="i"><use href="#i-plus"/></svg></button>
-</header>
+  </header>
 
 <main class="layout" id="meetMain">
   <aside class="panel">
@@ -236,6 +236,7 @@ if(self!==top)document.documentElement.classList.add("framed")})();
         <div class="hero-stats"><div><b id="xsArea">0</b><span>个可玩片区</span></div><div><b id="xsPoi">0</b><span>个高德实测地点</span></div><div><b id="xsRated">0</b><span>带评分</span></div></div>
       </div>
       <img class="bhero-img" src="assets/explore_hero.webp" alt="">
+      <div class="hero-stats xs-row"><div><b id="xsArea2">3</b><span>个片区</span></div><div><b id="xsPoi2">659</b><span>个高德实测地点</span></div><div><b id="xsRated2">98%</b><span>带评分</span></div></div>
     </div>
 
     <div class="card map-card xmap-card">
@@ -412,11 +413,15 @@ if(self!==top)document.documentElement.classList.add("framed")})();
   </div>
 </div>
 
-<nav class="dock" id="dock" aria-label="主要操作">
-  <button class="dk-s" id="dkL"><svg class="i"><use href="#i-dice"/></svg></button>
-  <button class="dk-m" id="dkM"><span class="dk-av"><img src="assets/logo.webp" alt=""></span><span class="dk-t"><b id="dkT">AI 规划这场探索</b><small id="dkS"></small></span></button>
-  <button class="dk-s" id="dkR"><svg class="i"><use href="#i-kbd"/></svg></button>
-</nav>
+<div class="mbottom" id="mBottom">
+  <div class="vrec" id="vRec" hidden><div class="vr-wave" id="vWave"></div><b id="vRecT">按住说话</b><p id="vRecTxt"></p></div>
+  <nav class="dock" id="dock" aria-label="输入">
+    <button class="dk-s" id="dkL" type="button"><svg class="i"><use href="#i-dice"/></svg></button>
+    <button class="dk-m" id="dkM" type="button"><svg class="i"><use href="#i-mic"/></svg><span class="dk-t"><b id="dkT">按住说话</b><small id="dkS"></small></span></button>
+    <form class="dk-in" id="dkForm" hidden><input id="dkInput" enterkeyhint="send" autocomplete="off" aria-label="输入需求"></form>
+    <button class="dk-s" id="dkR" type="button"><svg class="i"><use href="#i-kbd"/></svg></button>
+  </nav>
+</div>
 
 <div class="modal drawer" id="menuModal" role="dialog" aria-modal="true" aria-label="菜单">
   <div class="sheet">
@@ -436,16 +441,16 @@ if(self!==top)document.documentElement.classList.add("framed")})();
 <div class="toast" id="toast" role="status"><svg class="i"><use href="#i-check"/></svg><span></span></div>
 
 <script src="data.js?v=7"></script>
-<script src="algo.js?v=10"></script>
+<script src="algo.js?v=11"></script>
 <script src="amap.js?v=8"></script>
 <script src="explore_data.js?v=1"></script>
-<script src="quest.js?v=2"></script>
+<script src="quest.js?v=3"></script>
 <script src="ai.js?v=3"></script>
 <script src="app.js?v=8"></script>
-<script src="explore.js?v=3"></script>
+<script src="explore.js?v=4"></script>
 <script src="buddy.js?v=10"></script>
 <script src="fx.js?v=7"></script>
-<script src="dock.js?v=2"></script>
+<script src="dock.js?v=4"></script>
 <script>
 // PWA：注册离线缓存；能安装时显示「安装」按钮（iPhone 上提示从 Safari 分享菜单添加）
 if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

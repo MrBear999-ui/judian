@@ -253,6 +253,17 @@
   }
   const CN = { 一: 1, 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
   function parseNL(t, areas = []) {
+    // 语音转写常把数字写成汉字：五个人、人均一百五、晚上七点半
+    const D = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+    const cn = (w) => {
+      let m = w.match(/^(.)?百(.)?(十)?(.)?$/);
+      if (m) { const h = (D[m[1]] ?? 1) * 100; if (!m[2]) return h; if (m[3]) return h + D[m[2]] * 10 + (D[m[4]] || 0); return h + (m[2] === "零" ? D[m[4]] || 0 : D[m[2]] * 10); }
+      m = w.match(/^(.)?十(.)?$/); if (m) return (m[1] ? D[m[1]] : 1) * 10 + (m[2] ? D[m[2]] : 0);
+      return w.length === 1 ? D[w] : NaN;
+    };
+    const NUM = "[零一二两三四五六七八九十百]{1,5}";
+    t = t.replace(new RegExp(`(人均|预算|每人)(${NUM})`, "g"), (x, p, w) => p + (Number.isFinite(cn(w)) ? cn(w) : w))
+      .replace(new RegExp(`(${NUM})(?=个人|个|人|位|块|元|点|小时)`, "g"), (w) => (Number.isFinite(cn(w)) ? cn(w) : w));
     const out = { people: 4, names: [], area: "", hour: 14, budget: 150, prefs: [], vibe: "" };
     const n = t.match(/(\d+|[一两二三四五六七八九十])\s*(个人|个|人|位)/); if (n) out.people = Math.max(2, Math.min(10, +n[1] || CN[n[1]] || 4));
     const b = t.match(/人均\s*(\d+)|预算\s*(\d+)|(\d+)\s*(块|元)/); if (b) out.budget = +(b[1] || b[2] || b[3]);

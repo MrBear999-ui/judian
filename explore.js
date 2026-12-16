@@ -40,7 +40,7 @@
     $$("#xPresets .preset").forEach((b) => b.onclick = () => { $$("#xPresets .preset").forEach((x) => x.classList.toggle("on", x === b)); $("#xNL").value = PRESETS[+b.dataset.i].nl; });
     $("#xNL").value = PRESETS[0].nl;
     const n = E.areas.reduce((t, a) => t + a.pois.length, 0);
-    $("#xsArea").textContent = E.areas.length; $("#xsPoi").textContent = n; $("#xsRated").textContent = Math.round(E.areas.reduce((t, a) => t + a.pois.filter((p) => p.rating).length, 0) / n * 100) + "%";
+    $("#xsArea").textContent = $("#xsArea2").textContent = E.areas.length; $("#xsPoi").textContent = $("#xsPoi2").textContent = n; $("#xsRated").textContent = $("#xsRated2").textContent = Math.round(E.areas.reduce((t, a) => t + a.pois.filter((p) => p.rating).length, 0) / n * 100) + "%";
     renderSrc(); drawMap(null);
   }
   function renderSrc() {

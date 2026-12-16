@@ -180,6 +180,17 @@
   // ---------- 一句话需求解析（本地规则 NLU，毫秒级、不联网、不传数据） ----------
   const CN = { 两: 2, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
   function parseNL(t, base, CATS) {
+    // 语音转写常把数字写成汉字：五个人、人均一百、晚上七点
+    const D = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+    const cn = (w) => {
+      let m = w.match(/^(.)?百(.)?(十)?(.)?$/);
+      if (m) { const h = (D[m[1]] ?? 1) * 100; if (!m[2]) return h; if (m[3]) return h + D[m[2]] * 10 + (D[m[4]] || 0); return h + (m[2] === "零" ? D[m[4]] || 0 : D[m[2]] * 10); }
+      m = w.match(/^(.)?十(.)?$/); if (m) return (m[1] ? D[m[1]] : 1) * 10 + (m[2] ? D[m[2]] : 0);
+      return w.length === 1 ? D[w] : NaN;
+    };
+    const NUM = "[零一二两三四五六七八九十百]{1,5}";
+    t = String(t).replace(new RegExp(`(人均|预算|每人)(${NUM})`, "g"), (x, p, w) => p + (Number.isFinite(cn(w)) ? cn(w) : w))
+      .replace(new RegExp(`(${NUM})(?=个人|个|人|位|块|元|点|小时)`, "g"), (w) => (Number.isFinite(cn(w)) ? cn(w) : w));
     const r = { ...base };
     let m = t.match(/(\d+|[两一二三四五六七八九十])\s*个?人/);
     if (m) r.people = clamp(isNaN(+m[1]) ? CN[m[1]] : +m[1], 2, 8);
